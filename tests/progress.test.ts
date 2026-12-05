@@ -91,3 +91,23 @@ test("merges local and remote work without downgrading completion or duplicating
   assert.equal(local.projectStatuses.p1, "In Progress");
   assert.equal(remote.projectStatuses.p2, "Not Started");
 });
+
+test("rejects and ignores prototype-polluting keys in projectStatuses", () => {
+  const poisonedProto = JSON.parse(
+    '{"projectStatuses":{"__proto__":"Completed"},"badges":[],"labNotebook":[]}',
+  );
+  const poisonedConstructor = {
+    ...empty,
+    projectStatuses: { constructor: "Completed" },
+  };
+  assert.equal(isValidProgress(poisonedProto), false);
+  assert.equal(isValidProgress(poisonedConstructor), false);
+
+  const merged = mergeProgress(poisonedProto, {
+    ...empty,
+    projectStatuses: { p1: "In Progress" as const, toString: "Completed" as const },
+  });
+  assert.equal(Object.hasOwn(merged.projectStatuses, "__proto__"), false);
+  assert.equal(merged.projectStatuses.p1, "In Progress");
+  assert.equal(merged.projectStatuses.toString, "Completed");
+});

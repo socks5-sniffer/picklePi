@@ -5,7 +5,7 @@ export function getLessonPage(
   content: ProjectContent,
   index: number,
 ): PageContent {
-  return content.pages?.[index]?.content ?? content;
+  return (index >= 0 ? content.pages?.at(index)?.content : undefined) ?? content;
 }
 
 export function clampPageIndex(index: number, pageCount: number): number {

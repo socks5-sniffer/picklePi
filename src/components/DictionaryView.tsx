@@ -59,17 +59,18 @@ export default function DictionaryView() {
   });
 
   // Group filtered entries by their starting letter
-  const groupedEntries = filteredEntries.reduce(
-    (acc, entry) => {
-      const letter = entry.term[0].toUpperCase();
-      if (!acc[letter]) acc[letter] = [];
-      acc[letter].push(entry);
-      return acc;
-    },
-    {} as Record<string, DictionaryEntry[]>,
-  );
+  const groupedEntries = filteredEntries.reduce((acc, entry) => {
+    const letter = entry.term[0].toUpperCase();
+    const list = acc.get(letter);
+    if (list) {
+      list.push(entry);
+    } else {
+      acc.set(letter, [entry]);
+    }
+    return acc;
+  }, new Map<string, DictionaryEntry[]>());
 
-  const groupLetters = Object.keys(groupedEntries).sort();
+  const groupLetters = [...groupedEntries.keys()].sort();
 
   const getCategoryIcon = (category: string, size = 14) => {
     switch (category) {
@@ -193,25 +194,27 @@ export default function DictionaryView() {
       {/* Grouped dictionary entries */}
       {filteredEntries.length > 0 ? (
         <div className="space-y-8">
-          {groupLetters.map((letter) => (
-            <section key={letter}>
-              {/* Letter heading */}
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
-                  <span className="text-emerald-400 font-bold text-2xl leading-none">
-                    {letter}
+          {groupLetters.map((letter) => {
+            const letterEntries = groupedEntries.get(letter) ?? [];
+            return (
+              <section key={letter}>
+                {/* Letter heading */}
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
+                    <span className="text-emerald-400 font-bold text-2xl leading-none">
+                      {letter}
+                    </span>
+                  </div>
+                  <div className="flex-1 h-px bg-slate-700" />
+                  <span className="text-xs text-slate-500 font-medium">
+                    {letterEntries.length}{" "}
+                    {letterEntries.length === 1 ? "term" : "terms"}
                   </span>
                 </div>
-                <div className="flex-1 h-px bg-slate-700" />
-                <span className="text-xs text-slate-500 font-medium">
-                  {groupedEntries[letter].length}{" "}
-                  {groupedEntries[letter].length === 1 ? "term" : "terms"}
-                </span>
-              </div>
 
-              {/* Entries for this letter */}
-              <div className="grid gap-3 pl-2">
-                {groupedEntries[letter].map((entry) => (
+                {/* Entries for this letter */}
+                <div className="grid gap-3 pl-2">
+                  {letterEntries.map((entry) => (
                   <div
                     key={entry.term}
                     className="bg-slate-800/50 rounded-lg p-5 border border-slate-700 hover:border-slate-600 transition-colors"
@@ -248,7 +251,8 @@ export default function DictionaryView() {
                 ))}
               </div>
             </section>
-          ))}
+            );
+          })}
         </div>
       ) : (
         <div className="flex flex-col items-center justify-center py-12 text-slate-400">
