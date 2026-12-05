@@ -61,6 +61,7 @@ export default function Dialog({
         }
       }}
       onClick={(event) => {
+        event.stopPropagation();
         if (dismissible && event.target === event.currentTarget) onClose();
       }}
     >

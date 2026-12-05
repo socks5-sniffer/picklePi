@@ -125,7 +125,11 @@ export default function Sidebar({
             {navigationItems.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
-                onClick={() => setActiveTab(id)}
+                onClick={() =>
+                  id === "curriculum"
+                    ? onSelectProject(activeProjectId)
+                    : setActiveTab(id)
+                }
                 aria-label={label}
                 title={isCollapsed ? label : undefined}
                 aria-current={activeTab === id ? "page" : undefined}
