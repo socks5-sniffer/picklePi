@@ -297,13 +297,13 @@ The backend defines routes for Firebase ID-token verification and progress stora
 |------------|---------|------|
 | **React** | 19.2 | UI framework; hooks for all state management |
 | **TypeScript** | 6.0 | Type safety across the entire codebase |
-| **Vite** | 8.2 | Dev server, HMR, and production bundler |
+| **Vite** | 8.3 | Dev server, HMR, and production bundler |
 | **Tailwind CSS** | 4.3 | Utility-first styling via `@tailwindcss/vite` plugin |
 | **Motion** | 12.x | Declarative animations for UI transitions |
 | **Lucide React** | 1.x | Consistent SVG icon library |
 | **Flask** | 3.1+ | Optional Python API server (`backend/`) for cross-device persistence |
 | **Firebase Admin** | 7.x | ID-token verification and Firestore storage for the Flask backend |
-| **@google/genai** | 2.x | Gemini AI SDK — powers the `data/generate-level.ts` curriculum generator |
+| **@google/genai** | 3.x | Gemini AI SDK — powers the `data/generate-level.ts` curriculum generator |
 | **dotenv** | 17.x | Environment variable loading for server config |
 | **tsx** | 4.x | TypeScript execution for the Node.js CLI scripts in `data/` |
 | **mkcert** | via `vite-plugin-mkcert` | Auto-generates trusted local HTTPS certificates |
