@@ -453,13 +453,6 @@ export default function LandingView({
           <ArrowRight size={17} />
         </button>
       </section>
-      <footer className="home-footer">
-        <span>
-          <CircuitBoard size={16} /> picklePi
-        </span>
-        <p>Learn by making. Keep being curious.</p>
-        <span>Built for every kind of learner.</span>
-      </footer>
     </div>
   );
 }
