@@ -58,7 +58,7 @@ apply_security_headers(app)
 
 _origins = [
     o.strip()
-    for o in os.environ.get("CORS_ORIGINS", "http://localhost:5173").split(",")
+    for o in os.environ.get("CORS_ORIGINS", "https://localhost:3000,http://localhost:4173").split(",")
     if o.strip()
 ]
 CORS(

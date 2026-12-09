@@ -172,7 +172,7 @@ Conventional commit prefixes: `feat`, `fix`, `docs`, `style`, `refactor`, `test`
 
 ## 🔄 Pull Request Process
 
-This project includes a [pull request template](./.github/PULL_REQUEST_TEMPLATE.md) that will be pre-filled when you open a PR. Please complete all sections.
+When opening a pull request, please include a clear summary of your changes and verify all checks below.
 
 1. **Update your fork** with the latest main branch:
    ```bash
