@@ -1,4 +1,4 @@
-"""Check every complete Python lesson embedded in the TypeScript curriculum."""
+"""Check every complete Python lesson from the exported curriculum snapshot or JSON input."""
 
 from __future__ import annotations
 
@@ -8,24 +8,10 @@ from io import StringIO
 import json
 import os
 from pathlib import Path
-import re
 import subprocess
 import sys
 import tempfile
 import types
-
-
-CURRICULUM = Path(__file__).resolve().parents[1] / "src/data/curriculum.ts"
-CODE_PAGE = re.compile(
-    r"id: '(p\d+-code)',[\s\S]*?code: `([\s\S]*?)`,\s*codeWalkthrough:",
-)
-TEMPLATE_ESCAPE = re.compile(r"\\(\\|n|r|t|`|\$)")
-
-
-def cooked_template(source: str) -> str:
-    """Apply the escapes used by the TypeScript template literals before parsing."""
-    replacements = {"\\": "\\", "n": "\n", "r": "\r", "t": "\t", "`": "`", "$": "$"}
-    return TEMPLATE_ESCAPE.sub(lambda match: replacements[match.group(1)], source)
 
 
 def check_alarm_runtime(snippet: str) -> None:
@@ -89,12 +75,16 @@ def load_snippets() -> list[tuple[str, str]]:
             return list(payload.items())
         return [(entry["id"], entry["code"]) for entry in payload]
 
-    source = CURRICULUM.read_text(encoding="utf-8")
-    snippets = CODE_PAGE.findall(source)
-    expected = re.findall(r"id: '(p\d+-code)'", source)
-    if len(snippets) != len(expected) or len(snippets) != len(set(expected)):
-        raise AssertionError("Could not extract every unique runnable lesson")
-    return [(name, cooked_template(raw)) for name, raw in snippets]
+    snapshot = Path(__file__).resolve().parents[1] / "data/curriculum.json"
+    lessons = json.loads(snapshot.read_text(encoding="utf-8"))
+    snippets = []
+    for project in lessons:
+        pages = project["content"].get("pages") or [project]
+        scripts = [(page["id"], page["content"]["code"]) for page in pages if page["content"]["code"].strip()]
+        if len(scripts) != 1:
+            raise AssertionError(f"Expected one script in {project['id']}")
+        snippets.extend(scripts)
+    return snippets
 
 
 def run_worker(name: str, snippet: str) -> None:
@@ -132,7 +122,7 @@ def run_worker(name: str, snippet: str) -> None:
                 (Path("28-mock") / "w1_slave").write_text(reading, encoding="ascii")
             limits = {"p1-code": 2, "p6-code": 2, "p9-code": 2,
                       "p10-code": 6, "p11-code": 44, "p12-code": 22,
-                      "p13-code": 50}
+                      "p13-code": 50, "p14-pressure-pad": 3, "p15-thermistor": 3}
             if ticks >= limits.get(name, 1000):
                 raise KeyboardInterrupt
 
@@ -222,6 +212,19 @@ def run_worker(name: str, snippet: str) -> None:
         channel = 0 if name == "p11-code" else 1
         controlled = controlled.replace(f"MCP3008(channel={channel})", "__test_analog")
 
+    if name in ("p14-pressure-pad", "p15-thermistor"):
+        class Divider:
+            samples = iter([0, 0.5, 1])
+            def __enter__(self):
+                return self
+            def __exit__(self, *_):
+                pass
+            @property
+            def value(self):
+                return next(self.samples)
+        scope["__divider"] = Divider()
+        controlled = controlled.replace("MCP3008(channel=0)", "__divider")
+
     output = StringIO()
     with redirect_stdout(output):
         try:
@@ -230,6 +233,10 @@ def run_worker(name: str, snippet: str) -> None:
             # Some lessons run indefinitely by design; the bounded clock ends them.
             pass
     transcript = output.getvalue()
+    if name == "p14-pressure-pad":
+        assert transcript.splitlines() == ["0.000  Released", "0.500  Pressed", "1.000  Pressed"]
+    if name == "p15-thermistor":
+        assert transcript.splitlines() == ["Check divider wiring", "25.0 °C", "Check divider wiring"]
     assert transcript, f"{name} produced no output"
     if name == "p11-code":
         assert input_count == 3
@@ -259,8 +266,8 @@ def run_worker(name: str, snippet: str) -> None:
 
 def main() -> int:
     snippets = load_snippets()
-    if len(snippets) != 13 or len({name for name, _ in snippets}) != 13:
-        print("Expected 13 unique full Python lessons", file=sys.stderr)
+    if not snippets or len({name for name, _ in snippets}) != len(snippets):
+        print("Expected unique full Python lessons", file=sys.stderr)
         return 1
 
     if "--worker" in sys.argv:

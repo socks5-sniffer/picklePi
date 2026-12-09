@@ -30,7 +30,7 @@ export default function ProgressTracker({
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm text-slate-300">
             <caption className="sr-only">
-              Project progress, skills, and badges for all 13 levels
+              Project progress, skills, and badges for all {curriculum.length} levels
             </caption>
             <thead className="bg-slate-800 text-slate-400 uppercase font-semibold text-xs tracking-wider border-b border-slate-700">
               <tr>

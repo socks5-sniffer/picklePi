@@ -36,6 +36,7 @@ export interface Project {
   title: string;
   skillsLearned: string[];
   badgeEarned: string;
+  sensorPreview?: "pressure" | "thermistor";
   content: ProjectContent | null;
 }
 

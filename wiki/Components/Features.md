@@ -88,6 +88,6 @@ The development server runs over **HTTPS** by default via `mkcert`. This enables
 
 ## 🍓 Raspberry Pi 3B+ Pilot
 
-picklePi was developed and piloted on the **Raspberry Pi 3B+**. All 13 projects have been validated against the 3B+'s 40-pin GPIO header, power envelope, and supported communication interfaces (I2C on GPIO 2/3, SPI on GPIO 10/11, hardware PWM on GPIO 12/13/18/19, 1-Wire on GPIO 4).
+picklePi was developed and piloted on the **Raspberry Pi 3B+**. The original 13 projects have been validated against the 3B+'s 40-pin GPIO header, power envelope, and supported communication interfaces (I2C on GPIO 2/3, SPI on GPIO 10/11, hardware PWM on GPIO 12/13/18/19, 1-Wire on GPIO 4).
 
 The browser app can run on the Pi 3B+ as a local development server (see [Getting Started](Getting-Started)). Project Python examples run separately on the Pi with Python 3 and their required hardware libraries.

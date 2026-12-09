@@ -5,10 +5,12 @@ export const projectStages = [
   "First sparks",
   "Sense & respond",
   "Build a system",
+  "Sensor lab",
 ] as const;
 export type ProjectStage = (typeof projectStages)[number];
 
 export function getProjectStage(level: number): ProjectStage {
+  if (level >= 14) return "Sensor lab";
   return level <= 4
     ? "First sparks"
     : level <= 9

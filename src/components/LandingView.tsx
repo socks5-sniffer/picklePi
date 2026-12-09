@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import {
   ArrowRight,
+  Fingerprint,
+  Thermometer,
   BookOpenText,
   Check,
   CheckCircle2,
@@ -162,6 +164,8 @@ function WorkshopIllustration() {
   );
 }
 
+const sensorIcons = { pressure: Fingerprint, thermistor: Thermometer };
+
 function ProjectCard({
   project,
   status,
@@ -173,8 +177,9 @@ function ProjectCard({
   recommended: boolean;
   onSelect: () => void;
 }) {
-  const ProjectIcon =
-    project.level <= 3 ? Lightbulb : project.level <= 7 ? Waves : CircuitBoard;
+  const ProjectIcon = project.sensorPreview
+    ? sensorIcons[project.sensorPreview]
+    : project.level <= 3 ? Lightbulb : project.level <= 7 ? Waves : CircuitBoard;
   return (
     <article
       className={`project-card ${recommended ? "project-recommended" : ""}`}

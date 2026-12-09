@@ -31,7 +31,7 @@ For younger makers, ask a grown-up to help check the wiring before connecting po
 
 ## What you can explore
 
-- **Guided projects:** 13 projects with hardware instructions, code, explanations, and activities.
+- **Guided projects:** 15 projects with hardware instructions, code, explanations, and activities.
 - **Progress and badges:** Mark projects as you work through them. All projects are currently available to browse; badges are recorded when you complete a project reflection.
 - **Lab notebook:** Record what worked, what surprised you, and what you learned.
 - **Dictionary:** Look up Python, Raspberry Pi, electronics, beginner, and security terms. Highlighted terms in lessons open their definitions.
@@ -46,7 +46,7 @@ Progress and theme preferences are stored in browser `localStorage`. There is no
 
 ## The projects
 
-The curriculum has 13 projects, ordered from introductory circuits to more involved combinations of sensors and components. You can browse any project; levels are not currently locked.
+The curriculum has 15 projects, ordered from introductory circuits to more involved combinations of sensors and components. You can browse any project; levels are not currently locked.
 
 | Level | Project | A few things you’ll explore |
 |---:|---|---|
@@ -63,6 +63,8 @@ The curriculum has 13 projects, ordered from introductory circuits to more invol
 | 11 | The Laser Tripwire | Light sensing and beam-break detection |
 | 12 | The Magnetic Deadbolt | Magnetic sensors and tamper detection |
 | 13 | The Silent Guardian | Vibration sensing and impact detection |
+| 14 | Pressure Pad | Force-sensitive resistor and threshold calibration |
+| 15 | Pocket Thermometer | NTC thermistor and temperature conversion |
 
 Each lesson includes an overview, hardware setup, code, a code walkthrough, concept explanations, experiments, and troubleshooting. Some projects may be more involved than others; check each lesson’s parts and safety notes before you begin. The parts list varies by project, so check the lesson before buying components.
 

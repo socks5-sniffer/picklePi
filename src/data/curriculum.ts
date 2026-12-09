@@ -1,5 +1,7 @@
 import { Project } from '../types';
 
+import { sensorProjects } from "./sensorProjects";
+
 export const curriculum: Project[] = [
   {
     id: 'p1-intro',
@@ -3318,5 +3320,6 @@ except KeyboardInterrupt:
       experimentMode: { tweak: '', logic: '', creative: '' },
       troubleshooting: []
     }
-  }
+  },
+  ...sensorProjects,
 ];
