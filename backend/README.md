@@ -101,4 +101,4 @@ the signed-in user's `uid`.
 
 ## Database
 
-See [`db-schema.txt`](../db-schema.txt) in the repository root for the full relational schema. The backend currently targets **Firestore** for document storage; the SQL schema is provided as a migration reference should a PostgreSQL backend be preferred later.
+See [`data/db-schema.txt`](../data/db-schema.txt) for the full relational schema. The backend currently targets **Firestore** for document storage; the SQL schema is provided as a migration reference should a PostgreSQL backend be preferred later.

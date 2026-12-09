@@ -12,6 +12,8 @@
 
 </div>
 
+![picklePi Workshop Home](docs/screenshots/workshop-home.png)
+
 ---
 
 ## Welcome to the workshop
@@ -37,6 +39,10 @@ For younger makers, ask a grown-up to help check the wiring before connecting po
 - **Light and dark themes:** Choose a comfortable reading view; the preference is saved in your browser.
 
 Progress and theme preferences are stored in browser `localStorage`. There is no sign-in in the default app, and local progress is tied to that browser.
+
+| Guided Lesson & Python Code | Searchable Learning Dictionary |
+|---|---|
+| ![Guided Lesson View](docs/screenshots/lesson-view.png) | ![Learning Dictionary](docs/screenshots/dictionary.png) |
 
 ## The projects
 
@@ -77,7 +83,7 @@ npm install
 npm run dev
 ```
 
-Open `https://localhost:3000`. The development server uses a local HTTPS certificate through `vite-plugin-mkcert`; follow its prompts if it needs to set up or trust that certificate. The configured development server listens on all network interfaces, but accessing it from another device is not supported by the local certificate and HMR policy.
+Open `https://localhost:3000`. The development server binds to `localhost` and uses a local HTTPS certificate through `vite-plugin-mkcert`; follow its prompts if it needs to set up or trust that certificate.
 
 ### To build with the hardware
 
@@ -115,6 +121,8 @@ src/
 ├── App.tsx           # App composition and view selection
 └── types.ts          # Shared TypeScript types
 backend/              # Optional Flask API and Firebase integration scaffold
+scripts/              # Curriculum Python simulation (gpiozero MockFactory) & data export
+tests/                # Unit tests (node:test) and Playwright browser E2E suite
 wiki/Components/      # Component documentation
 CONTRIBUTING.md       # Contributor guide
 SECURITY.md           # Security policy and vulnerability reporting
@@ -128,7 +136,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, content guidelines, checks, a
 
 ## Security and project notes
 
-The repository includes security headers and automated checks; see [`SECURITY.md`](SECURITY.md), [`SECURITY_AUDIT.md`](SECURITY_AUDIT.md), and [`OWASP_IMPLEMENTATION.md`](OWASP_IMPLEMENTATION.md) for the project’s policies and implementation notes. The default frontend stores progress in the browser. The optional backend requires configuration before it can provide server-backed features.
+The repository includes CSP/security headers and automated CI checks (CodeQL, OWASP Dependency-Check, Gitleaks, and ESLint security rules); see [`SECURITY.md`](SECURITY.md) for the project’s security policy and private vulnerability reporting process. The default frontend stores progress in the browser. The optional backend requires configuration before it can provide server-backed features.
 
 ## License
 

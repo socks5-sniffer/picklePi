@@ -97,7 +97,7 @@ This project addresses all OWASP Top 10 (2021) categories:
 - A09:2021 – Security Logging and Monitoring Failures
 - A10:2021 – Server-Side Request Forgery (SSRF)
 
-See [SECURITY_AUDIT.md](SECURITY_AUDIT.md) for detailed coverage information.
+Automated OWASP checks run on every push/PR and weekly via [`.github/workflows/owasp-security-scan.yml`](.github/workflows/owasp-security-scan.yml).
 
 ## Security Testing
 
@@ -110,10 +110,11 @@ npm audit
 # Run TypeScript type checking
 npm run lint
 
-# Install and run ESLint security checks
-npm install --no-save eslint-plugin-security eslint-plugin-no-unsanitized
-npx eslint --config .eslintrc.security.json --ext .js,.jsx,.ts,.tsx src/
+# Run unit tests
+npm test
 ```
+
+ESLint security analysis (`eslint-plugin-security` and `eslint-plugin-no-unsanitized`), OWASP Dependency-Check, Gitleaks secret scanning, and CSP header validation run automatically in `.github/workflows/owasp-security-scan.yml`.
 
 ### Continuous Security
 

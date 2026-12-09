@@ -122,5 +122,5 @@ async function generateNewLevel(topic: string, levelNumber: number) {
   console.log(`✅ Successfully generated level data and saved to ${outputFilename}!`);
 }
 
-// Example Usage: Run this script via `npx tsx scripts/generate-level.ts`
+// Example Usage: Run this script via `npx tsx data/generate-level.ts`
 generateNewLevel("RFID Reader with SPI", 14).catch(console.error);
