@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Menu, Moon, Sun, ChevronRight, Sprout } from "lucide-react";
-import { Analytics } from "@vercel/analytics/react";
 import { curriculum } from "./data/curriculum";
 import type { LabEntry, Project } from "./types";
 import { navigationItems, type AppTab } from "./lib/navigation";
@@ -192,7 +191,6 @@ export default function App() {
           onClose={() => setProjectToComplete(null)}
         />
       )}
-      <Analytics />
     </div>
   );
 }
