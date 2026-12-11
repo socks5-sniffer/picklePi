@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Menu, Moon, Sun, ChevronRight, Sprout } from "lucide-react";
+import { CircuitBoard, Menu, Moon, Sun, ChevronRight, Sprout } from "lucide-react";
 import { curriculum } from "./data/curriculum";
 import type { LabEntry, Project } from "./types";
 import { navigationItems, type AppTab } from "./lib/navigation";
@@ -181,6 +181,18 @@ export default function App() {
               {activeTab === "dictionary" && <DictionaryView />}
               {activeTab === "pinout" && <PinoutView />}
             </Suspense>
+            <footer className="workshop-footer">
+              <p className="workshop-footer-brand">
+                <CircuitBoard size={16} aria-hidden="true" /> picklePi
+                <span>Learn by making. Keep being curious.</span>
+              </p>
+              <p>Built by Erik Roed</p>
+              <nav aria-label="Footer links">
+                <a href="https://www.linkedin.com/in/erikroed/" rel="noreferrer">LinkedIn</a>
+                <a href="https://github.com/socks5-sniffer" rel="noreferrer">GitHub</a>
+                <a href="/privacy.html">Privacy</a>
+              </nav>
+            </footer>
           </div>
         </main>
       </div>
