@@ -6,13 +6,14 @@ import mkcert from 'vite-plugin-mkcert';
 
 // Dev CSP: 'unsafe-inline' on script-src is required by Vite's HMR module injection.
 // connect-src is restricted to same-origin + localhost WebSocket only (no open http:/https: wildcards).
+// Vercel Analytics requires vitals.vercel-insights.com for telemetry.
 const DEV_CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self'",
-  "connect-src 'self' ws://localhost:* wss://localhost:*",
+  "connect-src 'self' ws://localhost:* wss://localhost:* https://vitals.vercel-insights.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -23,13 +24,14 @@ const DEV_CSP = [
 // CANONICAL POLICY — must stay byte-identical with the Content-Security-Policy
 // values in vercel.json and public/_headers. Browsers enforce the intersection
 // of all delivered policies, so any drift silently tightens or breaks the app.
+// Vercel Analytics requires vitals.vercel-insights.com for telemetry.
 const PROD_CSP = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self'",
-  "connect-src 'self'",
+  "connect-src 'self' https://vitals.vercel-insights.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
