@@ -8,6 +8,8 @@
 
 **Read a lesson in your browser. Build it with a Raspberry Pi when you’re ready.**
 
+**[Try a lesson (no Pi needed)](https://picklepi.vercel.app/)** · Choose **Start making** to open **Hello, RGB LED**.
+
 [Start here](#getting-started) · [Explore the projects](#the-projects) · [Contribute](#contributing)
 
 </div>
