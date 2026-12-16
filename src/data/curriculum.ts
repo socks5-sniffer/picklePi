@@ -2,6 +2,10 @@ import { Project } from '../types';
 
 import { sensorProjects } from "./sensorProjects";
 
+import { winterStarters } from "./winterStarters";
+import { winterDisplays } from "./winterDisplays";
+import { winterLab } from "./winterLab";
+
 export const curriculum: Project[] = [
   {
     id: 'p1-intro',
@@ -3322,4 +3326,7 @@ except KeyboardInterrupt:
     }
   },
   ...sensorProjects,
+  ...winterStarters,
+  ...winterDisplays,
+  ...winterLab,
 ];

@@ -36,6 +36,12 @@ export interface Project {
   title: string;
   skillsLearned: string[];
   badgeEarned: string;
+  kit?: {
+    modules: number[];
+    extras: string[];
+    esp: string;
+    screens?: number;
+  };
   sensorPreview?: "pressure" | "thermistor";
   content: ProjectContent | null;
 }

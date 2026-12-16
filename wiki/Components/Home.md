@@ -6,13 +6,13 @@ This wiki is your central hub for understanding the app's curriculum, features, 
 
 ## 📖 What is picklePi?
 
-picklePi guides learners from their very first LED blink all the way to building a complete physical tamper-monitoring security system — across **15 levels**. No prior experience is needed: if you can plug in a USB cable and type on a keyboard, you are already qualified.
+picklePi guides learners from their very first LED blink all the way to building a complete physical tamper-monitoring security system — across **45 levels**. No prior experience is needed: if you can plug in a USB cable and type on a keyboard, you are already qualified.
 
 Every project is more than just code. Each one is a full guided lesson with seven structured sections (see [Curriculum Overview](Curriculum-Overview) for the full breakdown). Progress and badges are saved locally in your browser, so you can pick up exactly where you left off.
 
 ## 🚀 Quick Links
 
-* [Curriculum Overview](Curriculum-Overview) — Explore all 15 levels, what each project teaches, and how every lesson is structured.
+* [Curriculum Overview](Curriculum-Overview) — Explore all 45 levels, what each project teaches, and how every lesson is structured.
 * [Features](Features) — The dictionary, GPIO pinout, lab notebook, badge system, and more.
 * [Getting Started](Getting-Started) — Installation and setup for both learners and developers.
 * [Architecture & Tech Stack](Architecture) — Deep dive into how picklePi is built.

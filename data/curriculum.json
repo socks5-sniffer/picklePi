@@ -4095,5 +4095,2442 @@
         }
       ]
     }
+  },
+  {
+    "id": "p16-five-seconds",
+    "level": 16,
+    "levelName": "Timing a button press",
+    "title": "The Five-Second Freeze",
+    "badgeEarned": "Time Keeper",
+    "skillsLearned": [
+      "Timing a button press",
+      "Resting state",
+      "Absolute error"
+    ],
+    "kit": {
+      "modules": [
+        38
+      ],
+      "extras": [],
+      "esp": "C3 or S3. Use one machine.Pin input and measure the hold with time.ticks_ms() and time.ticks_diff(). Read the score over USB."
+    },
+    "content": {
+      "overview": {
+        "description": "Can you feel five seconds go by? Take turns holding the yellow button with your eyes closed. The closest release wins.",
+        "concepts": [
+          "Resting state",
+          "Absolute error"
+        ],
+        "difficulty": 1,
+        "estimatedTime": "10 mins"
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Unplug before changing wires. Use 3.3 V only. Never apply 5 V to a Pi GPIO. Check the board labels and 3.3 V compatibility before connecting."
+        ],
+        "steps": [
+          "Shut down the Pi and unplug it. Run physical pin 1 (3.3 V) and pin 6 (GND) to separate breadboard rails. Match every VCC and GND label to its rail. GPIO numbers below are BCM, with physical pins in parentheses.",
+          "Connect the yellow Button Switch S to GPIO17 (11), VCC to 3.3 V and GND to ground.",
+          "Check the wiring together. Power up with the controls at rest. Save the code as winter.py and run python3 winter.py in a Pi terminal with gpiozero installed. Keep the controls still until the first message. Ctrl+C stops the script.",
+          "Press and hold, then let go. A 4.80 second hold should miss by 0.20 seconds. Compare three turns each."
+        ],
+        "explanation": "The switch changes the signal voltage. Reading it once at rest lets the program recognize a press in either direction."
+      },
+      "code": "from gpiozero import Button\nfrom time import monotonic, sleep\n\ntarget = 5\nwith Button(17) as key:\n    rest = key.value\n    print(\"Hold for\", target, \"seconds. No peeking!\")\n    while True:\n        while key.value == rest:\n            sleep(0.01)\n        start = monotonic()\n        sleep(0.05)\n        while key.value != rest:\n            sleep(0.01)\n        held = monotonic() - start\n        print(f\"Held {held:.2f} s. Missed by {abs(held - target):.2f} s.\")\n        sleep(0.15)",
+      "codeWalkthrough": [
+        {
+          "section": "Start and stop",
+          "explanation": "The first loop waits for a change. The second waits for a return. A short pause lets the contacts settle."
+        },
+        {
+          "section": "Score a turn",
+          "explanation": "Subtracting two clock readings gives the hold time. abs makes early and late releases cost the same."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "Metal contacts can bounce for a few milliseconds after they meet.",
+        "software": "A monotonic clock keeps measuring elapsed time even if the wall clock gets corrected.",
+        "connection": "The Pi samples about every hundredth of a second. Tiny differences between players may just be sampling delays."
+      },
+      "experimentMode": {
+        "tweak": "Change target to 8. Does counting aloud help?",
+        "logic": "Keep the smallest miss in a variable and print the record.",
+        "creative": "Try to reach exactly twelve seconds as a team by adding two holds."
+      },
+      "troubleshooting": [
+        {
+          "issue": "It scores when I press",
+          "solution": "Release the button and restart so the first reading is the resting one."
+        },
+        {
+          "issue": "It never scores",
+          "solution": "Check that S goes to physical pin 11. Release the button to finish a turn."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p17-parcel-counter",
+    "level": 17,
+    "levelName": "Counting edges",
+    "title": "North Pole Parcel Counter",
+    "badgeEarned": "Packing Chief",
+    "skillsLearned": [
+      "Counting edges",
+      "Debouncing",
+      "Remainders"
+    ],
+    "kit": {
+      "modules": [
+        22,
+        28
+      ],
+      "extras": [
+        "2 × 680 Ω resistors",
+        "Cardboard and paper parcels"
+      ],
+      "esp": "C3 or S3. Read the lever on a digital input and drive the red and green channels on two outputs. Keep the count in RAM."
+    },
+    "content": {
+      "overview": {
+        "description": "Make a packing station from a cardboard box. Each paper parcel clicks a lever. A green light tells your partner when a box of four is ready.",
+        "concepts": [
+          "Debouncing",
+          "Remainders"
+        ],
+        "difficulty": 1,
+        "estimatedTime": "20 mins"
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Unplug before changing wires. Use 3.3 V only. Never apply 5 V to a Pi GPIO. Check the board labels and 3.3 V compatibility before connecting."
+        ],
+        "steps": [
+          "Shut down the Pi and unplug it. Run physical pin 1 (3.3 V) and pin 6 (GND) to separate breadboard rails. Match every VCC and GND label to its rail. GPIO numbers below are BCM, with physical pins in parentheses.",
+          "Tape the crash sensor board to a cardboard flap. Leave its metal lever free to click and spring back. Connect S to GPIO17 (11), VCC to 3.3 V and GND to ground.",
+          "On the two-color LED, wire GND to ground, R through 680 Ω to GPIO23 (16) and G through a separate 680 Ω to GPIO24 (18).",
+          "Check the wiring together. Power up with the controls at rest. Save the code as winter.py and run python3 winter.py in a Pi terminal with gpiozero installed. Keep the controls still until the first message. Ctrl+C stops the script.",
+          "Slide one folded card past the lever at a time. Red means keep packing. Green marks every fourth card. Hold the lever down to check it counts only once."
+        ],
+        "explanation": "The lever changes the input. Two independent outputs share the LED’s ground. Each color has its own resistor to limit current."
+      },
+      "code": "from gpiozero import Button, LED\nfrom time import sleep\n\nbatch = 4\nwith Button(17) as lever, LED(23) as red, LED(24) as green:\n    rest = lever.value\n    count = 0\n    red.on()\n    print(\"Slide in a parcel!\")\n    while True:\n        if lever.value != rest:\n            count += 1\n            full = count % batch == 0\n            green.value = full\n            red.value = not full\n            print(count, \"Pack the box!\" if full else \"Keep going\")\n            sleep(0.05)\n            while lever.value != rest:\n                sleep(0.01)\n            sleep(0.05)\n        sleep(0.01)",
+      "codeWalkthrough": [
+        {
+          "section": "Count one edge",
+          "explanation": "Wait for the lever to spring back before checking for another parcel."
+        },
+        {
+          "section": "Fill a box",
+          "explanation": "The % operator finds the remainder after dividing. At 4, 8 and 12 parcels that remainder is zero."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "The lever turns a small movement into a switch click.",
+        "software": "One count represents a complete press, even if a parcel stays on the lever for a while.",
+        "connection": "Two cards that go through together can look like a single long parcel. Try spacing them out."
+      },
+      "experimentMode": {
+        "tweak": "Make each box hold three.",
+        "logic": "Print count // batch to show finished boxes.",
+        "creative": "Design a paper chute that sends ten cards through without double counts."
+      },
+      "troubleshooting": [
+        {
+          "issue": "One card adds two",
+          "solution": "Check for a second lever strike as the tail passes. Try a longer pause after release."
+        },
+        {
+          "issue": "The colors are reversed",
+          "solution": "Verify R on physical pin 16 and G on 18. G is green, while GND is the shared return."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p18-story-globe",
+    "level": 18,
+    "levelName": "Tilt as an input",
+    "title": "Snow Globe Story Machine",
+    "badgeEarned": "Snow Storyteller",
+    "skillsLearned": [
+      "Tilt as an input",
+      "Random choice",
+      "List indexing"
+    ],
+    "kit": {
+      "modules": [
+        1
+      ],
+      "extras": [
+        "Cardboard and tape"
+      ],
+      "esp": "C3 or S3. Use one input, select a word by random index and print each clue in the USB terminal."
+    },
+    "content": {
+      "overview": {
+        "description": "Tip a cardboard snow globe three times to draw a hero, a place and a problem. Trade sentences until you have a winter story.",
+        "concepts": [
+          "Random choice",
+          "List indexing"
+        ],
+        "difficulty": 1,
+        "estimatedTime": "15 mins"
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Unplug before changing wires. Use 3.3 V only. Never apply 5 V to a Pi GPIO. Check the board labels and 3.3 V compatibility before connecting.",
+          "Use only intact, sealed switches. Leave any glass, damaged or unidentified liquid switches out of family builds. Keep the electronics dry."
+        ],
+        "steps": [
+          "Shut down the Pi and unplug it. Run physical pin 1 (3.3 V) and pin 6 (GND) to separate breadboard rails. Match every VCC and GND label to its rail. GPIO numbers below are BCM, with physical pins in parentheses.",
+          "Draw a snow globe on stiff card. Tape the tilt board to the back, with slack in the leads. Connect S to GPIO17 (11), VCC to 3.3 V and GND to ground. Stand the card upright.",
+          "Check the wiring together. Power up with the controls at rest. Save the code as winter.py and run python3 winter.py in a Pi terminal with gpiozero installed. Keep the controls still until the first message. Ctrl+C stops the script.",
+          "Tip the card until the first word appears. Stand it up between clues. On the fourth tilt a fresh story begins."
+        ],
+        "explanation": "Inside the tilt switch, gravity changes a contact. The Pi reads two possible states, so one full tip and return makes a useful control."
+      },
+      "code": "from gpiozero import Button\nfrom random import choice\nfrom time import sleep\n\ncards = [\n    [\"A shy yeti\", \"A lost mitten\", \"A talking pickle\"],\n    [\"at the ice rink\", \"inside a snow fort\", \"on the moon\"],\n    [\"forgot how to stop sliding\", \"found a tiny door\", \"borrowed the sun\"]\n]\nwith Button(17) as tilt:\n    upright = tilt.value\n    index = 0\n    print(\"Tip the globe for a story.\")\n    while True:\n        if tilt.value != upright:\n            print(choice(cards[index]))\n            index = (index + 1) % len(cards)\n            sleep(0.3)\n            while tilt.value != upright:\n                sleep(0.02)\n            sleep(0.2)\n        sleep(0.02)",
+      "codeWalkthrough": [
+        {
+          "section": "Deal one clue",
+          "explanation": "cards[index] selects the right pile. choice picks one entry from that pile."
+        },
+        {
+          "section": "Wrap around",
+          "explanation": "After the third clue the remainder becomes zero, ready to draw another hero."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "A tilt switch tells which side of a tipping point it occupies. It cannot measure an exact angle.",
+        "software": "The index remembers which kind of word should come next.",
+        "connection": "A pause and return check keep a dramatic long tilt from dealing an entire story."
+      },
+      "experimentMode": {
+        "tweak": "Add one character each.",
+        "logic": "Add a fourth list of surprise endings. Does the counter still wrap?",
+        "creative": "Draw the story on a folded paper book and let your partner title it."
+      },
+      "troubleshooting": [
+        {
+          "issue": "No clue appears",
+          "solution": "Slowly rotate the card end over end. If necessary, unplug and change how the board sits on the card."
+        },
+        {
+          "issue": "It deals several clues",
+          "solution": "Start with the board well away from its tipping point. Give the switch time to settle."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p19-aurora-window",
+    "level": 19,
+    "levelName": "Capacitive touch",
+    "title": "Touch the Northern Lights",
+    "badgeEarned": "Aurora Painter",
+    "skillsLearned": [
+      "Capacitive touch",
+      "Additive color",
+      "RGB tuples"
+    ],
+    "kit": {
+      "modules": [
+        16,
+        31
+      ],
+      "extras": [
+        "3 × 680 Ω resistors",
+        "Tracing paper"
+      ],
+      "esp": "C3 or S3. The module handles touch itself. Read its digital output and switch three ordinary output pins for RGB."
+    },
+    "content": {
+      "overview": {
+        "description": "Draw a winter skyline and light the sky behind it. Touch the copper spiral to cycle through colors. Have a partner predict which two lights make violet.",
+        "concepts": [
+          "Additive color",
+          "RGB tuples"
+        ],
+        "difficulty": 2,
+        "estimatedTime": "20 mins"
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Unplug before changing wires. Use 3.3 V only. Never apply 5 V to a Pi GPIO. Check the board labels and 3.3 V compatibility before connecting."
+        ],
+        "steps": [
+          "Shut down the Pi and unplug it. Run physical pin 1 (3.3 V) and pin 6 (GND) to separate breadboard rails. Match every VCC and GND label to its rail. GPIO numbers below are BCM, with physical pins in parentheses.",
+          "Connect the Touch module S to GPIO17 (11), VCC to 3.3 V and GND to ground. Leave the pad clear at power-up.",
+          "Connect the round RGB board’s − to ground. Connect R, G and B through separate 680 Ω resistors to GPIO23 (16), GPIO24 (18) and GPIO25 (22), respectively.",
+          "Place the tracing paper a few centimeters in front of the lens. Keep the spiral exposed.",
+          "Check the wiring together. Power up with the controls at rest. Save the code as winter.py and run python3 winter.py in a Pi terminal with gpiozero installed. Keep the controls still until the first message. Ctrl+C stops the script.",
+          "Tap and lift to change the sky. Hold a finger down and check that the color stays put."
+        ],
+        "explanation": "The touch board turns a change in capacitance into a digital signal. Each element inside the round RGB lens lights when its own pin goes high."
+      },
+      "code": "from gpiozero import Button, RGBLED\nfrom time import sleep\n\nsky = [(0, 1, 1), (1, 0, 1), (0, 1, 0), (0, 0, 0)]\nwith Button(17, pull_up=False) as pad, RGBLED(23, 24, 25, pwm=False) as lamp:\n    sleep(1)\n    rest = pad.value\n    index = 0\n    print(\"Touch the spiral.\")\n    while True:\n        if pad.value != rest:\n            lamp.color = sky[index]\n            print(\"Red, green, blue\", sky[index])\n            index = (index + 1) % len(sky)\n            while pad.value != rest:\n                sleep(0.02)\n            sleep(0.12)\n        sleep(0.02)",
+      "codeWalkthrough": [
+        {
+          "section": "Read the pad",
+          "explanation": "Wait a second before learning its resting signal. A touch changes that signal."
+        },
+        {
+          "section": "Mix light",
+          "explanation": "Each tuple has red, green and blue switches. (0, 1, 1) lights green and blue together."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "A finger near the spiral changes how much electrical charge the pad can store.",
+        "software": "pwm=False makes every color channel fully on or fully off.",
+        "connection": "The paper spreads the three spots of light into a single patch of color."
+      },
+      "experimentMode": {
+        "tweak": "Add (1, 1, 0). Predict the result before tapping.",
+        "logic": "Try pwm=True and add (0.2, 0.5, 1).",
+        "creative": "Make a shadow puppet show where each character has a sky color."
+      },
+      "troubleshooting": [
+        {
+          "issue": "The wrong colors light",
+          "solution": "Check the round board marked −. Its header is labeled B, G, R, −, while the Python arguments are R, G, B."
+        },
+        {
+          "issue": "The touch pad seems stuck",
+          "solution": "Restart with the pad clear. Check S on pin 11 and verify the board supports momentary operation at 3.3 V."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p20-hidden-star",
+    "level": 20,
+    "levelName": "Magnetic switching",
+    "title": "Find the Hidden Star",
+    "badgeEarned": "Magnetic Mapper",
+    "skillsLearned": [
+      "Magnetic switching",
+      "Dwell time",
+      "Reset conditions"
+    ],
+    "kit": {
+      "modules": [
+        7,
+        27
+      ],
+      "extras": [
+        "Large enclosed fridge magnet",
+        "Paper map and tape",
+        "680 Ω resistor"
+      ],
+      "esp": "C3 or S3. Use a digital input for the reed board and one output for the lamp. Measure the dwell interval with ticks_diff."
+    },
+    "content": {
+      "overview": {
+        "description": "Hide a reed switch under a hand-drawn map. Your partner sweeps a fridge magnet over the paper. Hold it on the right spot for one second to light the star.",
+        "concepts": [
+          "Dwell time",
+          "Reset conditions"
+        ],
+        "difficulty": 2,
+        "estimatedTime": "20 mins"
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Unplug before changing wires. Use 3.3 V only. Never apply 5 V to a Pi GPIO. Check the board labels and 3.3 V compatibility before connecting.",
+          "An adult should supply a single large, intact, low-power fridge magnet. Avoid loose, small or high-powered magnets. Protect the reed’s glass capsule from pressure."
+        ],
+        "steps": [
+          "Shut down the Pi and unplug it. Run physical pin 1 (3.3 V) and pin 6 (GND) to separate breadboard rails. Match every VCC and GND label to its rail. GPIO numbers below are BCM, with physical pins in parentheses.",
+          "Wire the reed board S to GPIO17 (11), VCC to 3.3 V and GND to ground. Secure only the board edges under the paper. Support the paper so it cannot press on the glass.",
+          "On the white LED board, connect VCC to 3.3 V, GND to ground and S through 680 Ω to GPIO23 (16).",
+          "Position the LED behind a paper star. Keep the magnet away as the script starts.",
+          "Check the wiring together. Power up with the controls at rest. Save the code as winter.py and run python3 winter.py in a Pi terminal with gpiozero installed. Keep the controls still until the first message. Ctrl+C stops the script.",
+          "First test the marked spot together. Look for “Getting warmer” and then a lit star. Hide the spot from your partner and trade roles after each find."
+        ],
+        "explanation": "The magnetic field moves contacts inside the glass capsule. The white LED board has a separate supply and a control signal."
+      },
+      "code": "from gpiozero import Button, LED\nfrom time import monotonic, sleep\n\nwith Button(17) as reed, LED(23) as star:\n    away = reed.value\n    since = None\n    print(\"Search the map!\")\n    while True:\n        if reed.value == away:\n            since = None\n            star.off()\n        elif since is None:\n            since = monotonic()\n            print(\"Getting warmer...\")\n        elif not star.is_lit and monotonic() - since >= 1:\n            star.on()\n            print(\"You found the star!\")\n        sleep(0.02)",
+      "codeWalkthrough": [
+        {
+          "section": "Start a timer",
+          "explanation": "None means no search hit yet. The first change stores one timestamp."
+        },
+        {
+          "section": "Stay on target",
+          "explanation": "Moving off the spot clears the timestamp. Only a continuous visit wins."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "A reed responds to the strength and direction of the nearby magnetic field.",
+        "software": "Reading the clock each pass lets the program notice if you move away during the countdown.",
+        "connection": "The displayed clue means the switch changed state. It cannot tell how far away the magnet is."
+      },
+      "experimentMode": {
+        "tweak": "Raise the dwell time to two seconds.",
+        "logic": "Count how many false starts happen before a win.",
+        "creative": "Map the outline of the whole region that activates the switch. Rotate the magnet and compare."
+      },
+      "troubleshooting": [
+        {
+          "issue": "No warm clue",
+          "solution": "Test through one sheet of paper with the magnet turned sideways. If it is too weak, try a different large enclosed fridge magnet."
+        },
+        {
+          "issue": "The star lights when the magnet leaves",
+          "solution": "Restart with the magnet well away so the script learns the correct resting value."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p21-start-line",
+    "level": 21,
+    "levelName": "Two-player input",
+    "title": "Sled Race Showdown",
+    "badgeEarned": "Race Marshal",
+    "skillsLearned": [
+      "Two-player input",
+      "Random delays",
+      "Tie handling"
+    ],
+    "kit": {
+      "modules": [
+        37,
+        38,
+        28
+      ],
+      "extras": [
+        "2 × 680 Ω resistors"
+      ],
+      "esp": "C3 or S3. Use two inputs and two outputs. Enable a pull-up on the black button input and measure the race in milliseconds."
+    },
+    "content": {
+      "overview": {
+        "description": "Claim a button each. Wait for green, then race to press first. Jumping the start cancels the heat. Swap buttons after three runs to see if the bigger cap helps.",
+        "concepts": [
+          "Random delays",
+          "Tie handling"
+        ],
+        "difficulty": 2,
+        "estimatedTime": "20 mins"
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Unplug before changing wires. Use 3.3 V only. Never apply 5 V to a Pi GPIO. Check the board labels and 3.3 V compatibility before connecting."
+        ],
+        "steps": [
+          "Shut down the Pi and unplug it. Run physical pin 1 (3.3 V) and pin 6 (GND) to separate breadboard rails. Match every VCC and GND label to its rail. GPIO numbers below are BCM, with physical pins in parentheses.",
+          "Connect the yellow Button Switch S to GPIO17 (11), VCC to 3.3 V and GND to ground.",
+          "On the black button, connect − to ground and S to GPIO27 (13). Leave the center pin disconnected. Verify with a continuity meter while unplugged if the labels are unclear. Pressing should join S and −.",
+          "On the two-color LED, wire GND to ground, R through 680 Ω to GPIO23 (16) and G through a separate 680 Ω to GPIO24 (18).",
+          "Check the wiring together. Power up with the controls at rest. Save the code as winter.py and run python3 winter.py in a Pi terminal with gpiozero installed. Keep the controls still until the first message. Ctrl+C stops the script.",
+          "With both hands off, wait for red to turn green. Hold your button until the result appears. Try a deliberate early press, then try to tie."
+        ],
+        "explanation": "Separate pins let the Pi read both players in the same loop. The Pi’s internal pull-up keeps the black button input high until the switch grounds it."
+      },
+      "code": "from gpiozero import Button, LED\nfrom random import uniform\nfrom time import monotonic, sleep\n\nwith Button(17) as yellow, Button(27) as black, LED(23) as red, LED(24) as green:\n    rest = yellow.value\n\n    def players():\n        return yellow.value != rest, black.is_pressed\n\n    print(\"Release both buttons.\")\n    while True:\n        while any(players()):\n            sleep(0.01)\n        sleep(0.15)\n        red.on()\n        go = monotonic() + uniform(1, 4)\n        early = any(players())\n        while not early and monotonic() < go:\n            sleep(0.005)\n            early = any(players())\n        red.off()\n        if early:\n            print(\"False start! Replay.\")\n        else:\n            green.on()\n            start = monotonic()\n            a, b = players()\n            while not (a or b):\n                sleep(0.005)\n                a, b = players()\n            elapsed = monotonic() - start\n            sleep(0.03)\n            late_a, late_b = players()\n            if (a or late_a) and (b or late_b):\n                print(\"Tie!\")\n            else:\n                print(\"Yellow\" if a or late_a else \"Black\", round(elapsed * 1000), \"ms\")\n            green.off()\n        sleep(1)",
+      "codeWalkthrough": [
+        {
+          "section": "Hide the start",
+          "explanation": "uniform picks a fresh delay each heat. The red phase checks the buttons every few milliseconds."
+        },
+        {
+          "section": "Call a tie",
+          "explanation": "A second reading about 30 milliseconds later gives the other player a small grace period. Hold until the result."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "Button size and travel can affect reaction time.",
+        "software": "any reports whether at least one player has pressed. The pair of readings preserves each player’s identity.",
+        "connection": "This is a game timer. Linux scheduling and sampling add small delays. Swap sides to test for bias."
+      },
+      "experimentMode": {
+        "tweak": "Double the tie window. Do more heats end in draws?",
+        "logic": "Keep a separate win count for each button.",
+        "creative": "Build a cardboard starting line and see if racing with the other hand changes the result."
+      },
+      "troubleshooting": [
+        {
+          "issue": "I always get a false start",
+          "solution": "Start with the yellow button released. Check the black module is using only − and S."
+        },
+        {
+          "issue": "Red never appears",
+          "solution": "Check whether the black button is stuck down. Verify its switch contacts with the power disconnected."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p22-tap-echo",
+    "level": 22,
+    "levelName": "Event callbacks",
+    "title": "Four-Knock Light Echo",
+    "badgeEarned": "Rhythm Recorder",
+    "skillsLearned": [
+      "Event callbacks",
+      "Recording intervals",
+      "Replay"
+    ],
+    "kit": {
+      "modules": [
+        2,
+        27
+      ],
+      "extras": [
+        "Cardboard drum and tape",
+        "680 Ω resistor"
+      ],
+      "esp": "C3 or S3. Use Pin.irq to flag a tap and collect timestamps in the main loop. Play the recorded gaps on a digital output."
+    },
+    "content": {
+      "overview": {
+        "description": "Play a four-tap rhythm on a cardboard drum. The Pi plays it back in white light. Ask your partner to copy the pattern by watching the flashes.",
+        "concepts": [
+          "Recording intervals",
+          "Replay"
+        ],
+        "difficulty": 3,
+        "estimatedTime": "25 mins"
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Unplug before changing wires. Use 3.3 V only. Never apply 5 V to a Pi GPIO. Check the board labels and 3.3 V compatibility before connecting."
+        ],
+        "steps": [
+          "Shut down the Pi and unplug it. Run physical pin 1 (3.3 V) and pin 6 (GND) to separate breadboard rails. Match every VCC and GND label to its rail. GPIO numbers below are BCM, with physical pins in parentheses.",
+          "Tape the spring knock board to a cardboard box. Connect S to GPIO17 (11), VCC to 3.3 V and GND to ground. Tap the box gently, away from the board.",
+          "On the white LED board, connect VCC to 3.3 V, GND to ground and S through 680 Ω to GPIO23 (16).",
+          "Check the wiring together. Power up with the controls at rest. Save the code as winter.py and run python3 winter.py in a Pi terminal with gpiozero installed. Keep the controls still until the first message. Ctrl+C stops the script.",
+          "Tap four times, at least half a second apart. Watch the terminal count each tap and the light copy the gaps. Restart to record a new beat."
+        ],
+        "explanation": "A vibrating spring can touch its contact for just an instant. A callback captures these brief changes while the main loop handles playback."
+      },
+      "code": "from gpiozero import Button, LED\nfrom time import monotonic, sleep\nfrom queue import SimpleQueue\n\nhits = SimpleQueue()\n\ndef record():\n    hits.put(monotonic())\n\nwith Button(17) as drum, LED(23) as light:\n    if drum.is_pressed:\n        drum.when_released = record\n    else:\n        drum.when_pressed = record\n    times = []\n    print(\"Play four taps.\")\n    while len(times) < 4:\n        if not hits.empty():\n            now = hits.get()\n            if not times or now - times[-1] >= 0.4:\n                times.append(now)\n                print(\"Tap\", len(times))\n        sleep(0.01)\n\n    print(\"Watch!\")\n    sleep(1)\n    start = monotonic()\n    for hit in times:\n        while monotonic() - start < hit - times[0]:\n            sleep(0.005)\n        light.on()\n        sleep(0.15)\n        light.off()",
+      "codeWalkthrough": [
+        {
+          "section": "Catch the first edge",
+          "explanation": "Choose the change away from the resting state. The callback puts the time into a queue, ready for the loop to collect."
+        },
+        {
+          "section": "Replay the rhythm",
+          "explanation": "Subtract the first tap time from every tap. A pattern at 7, 8, 10 and 11 seconds becomes flashes at 0, 1, 3 and 4 seconds."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "The spring can keep vibrating after a single tap.",
+        "software": "Ignoring contacts for 0.4 seconds after an accepted tap prevents one knock from filling the list.",
+        "connection": "The recording stores timing only. A soft tap and a loud tap produce the same flash if both trigger the switch."
+      },
+      "experimentMode": {
+        "tweak": "Try six taps instead of four.",
+        "logic": "Multiply the replay offsets by two to make a slow-motion echo.",
+        "creative": "Invent a rhythm for each animal and play a guessing game."
+      },
+      "troubleshooting": [
+        {
+          "issue": "One tap counts twice",
+          "solution": "Move the box off a bouncy surface and increase the 0.4 second gap."
+        },
+        {
+          "issue": "The fourth tap never arrives",
+          "solution": "Wait half a second between taps and check that the board is snug against the cardboard."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p23-light-cups",
+    "level": 23,
+    "levelName": "Paired sensors",
+    "title": "Pour a Cup of Starlight",
+    "badgeEarned": "Starlight Courier",
+    "skillsLearned": [
+      "Paired sensors",
+      "PWM fading",
+      "Clamping values"
+    ],
+    "kit": {
+      "modules": [
+        4,
+        5
+      ],
+      "extras": [
+        "2 × 680 Ω resistors",
+        "Two dry paper cups and tape"
+      ],
+      "esp": "C3 or S3. Use two digital inputs and two PWM outputs. Set the duties with duty_u16 and keep their sum at 65535."
+    },
+    "content": {
+      "overview": {
+        "description": "Each builder gets a paper cup. Tip one to pour its light into the other. Can you split the light exactly in half without looking at the terminal?",
+        "concepts": [
+          "PWM fading",
+          "Clamping values"
+        ],
+        "difficulty": 3,
+        "estimatedTime": "25 mins"
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Unplug before changing wires. Use 3.3 V only. Never apply 5 V to a Pi GPIO. Check the board labels and 3.3 V compatibility before connecting.",
+          "Use only intact, sealed switches. Leave any glass, damaged or unidentified liquid switches out of family builds. Keep the electronics dry."
+        ],
+        "steps": [
+          "Shut down the Pi and unplug it. Run physical pin 1 (3.3 V) and pin 6 (GND) to separate breadboard rails. Match every VCC and GND label to its rail. GPIO numbers below are BCM, with physical pins in parentheses.",
+          "Tape one Magic Cup board to each empty paper cup. Leave slack for tipping. Connect both VCC pins to 3.3 V and both GND pins to ground.",
+          "On the left board connect S to GPIO17 (11) and L through 680 Ω to GPIO23 (16).",
+          "On the right board connect S to GPIO27 (13) and L through 680 Ω to GPIO24 (18). Stand both cups upright.",
+          "Check the wiring together. Power up with the controls at rest. Save the code as winter.py and run python3 winter.py in a Pi terminal with gpiozero installed. Keep the controls still until the first message. Ctrl+C stops the script.",
+          "Start with light on the left. Tip only the left cup until the right glows. Return both upright to pause. Tip the right to pour it back."
+        ],
+        "explanation": "Each S pin reports tilt. Each L pin accepts a brightness signal. The program moves a virtual amount of light between the two physical LEDs."
+      },
+      "code": "from gpiozero import Button, PWMLED\nfrom time import sleep\n\nwith Button(17) as a, Button(27) as b, PWMLED(23) as left, PWMLED(24) as right:\n    upright_a, upright_b = a.value, b.value\n    drops = 20\n    left.on()\n    print(\"Left 20   Right 0\")\n    while True:\n        pouring_a = a.value != upright_a\n        pouring_b = b.value != upright_b\n        change = int(pouring_b) - int(pouring_a)\n        new = max(0, min(20, drops + change))\n        if new != drops:\n            drops = new\n            left.value = drops / 20\n            right.value = 1 - left.value\n            print(\"Left\", drops, \"  Right\", 20 - drops)\n        sleep(0.12)",
+      "codeWalkthrough": [
+        {
+          "section": "Choose a direction",
+          "explanation": "A tipped cup counts as 1. Subtracting the two readings gives −1, 0 or 1. If both tip, the flow stops."
+        },
+        {
+          "section": "Keep every drop",
+          "explanation": "min and max hold the left cup between 0 and 20. The right cup gets everything left over."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "PWM switches each LED rapidly. A longer on-time makes the light look brighter.",
+        "software": "One variable holds the entire state because the two amounts always add to twenty.",
+        "connection": "Ten drops each means equal duty cycles. The LEDs may still look slightly different to your eyes."
+      },
+      "experimentMode": {
+        "tweak": "Change 0.12 to 0.25 for a slower pour.",
+        "logic": "Print a special message when drops equals 10.",
+        "creative": "Hide the terminal. One partner names a target split and the other tries to pour it."
+      },
+      "troubleshooting": [
+        {
+          "issue": "The wrong cup empties",
+          "solution": "Check the S and L pair for each board. Start with both cups upright."
+        },
+        {
+          "issue": "The numbers move but the lights stay dark",
+          "solution": "Verify L goes to the output through its own resistor. S is the input. Check both grounds."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p24-color-match",
+    "level": 24,
+    "levelName": "Common anode and cathode",
+    "title": "Twin Lantern Challenge",
+    "badgeEarned": "Lantern Matcher",
+    "skillsLearned": [
+      "Common anode and cathode",
+      "Active-low outputs",
+      "Color memory"
+    ],
+    "kit": {
+      "modules": [
+        26,
+        31,
+        37,
+        38
+      ],
+      "extras": [
+        "6 × 680 Ω resistors",
+        "Paper diffusers"
+      ],
+      "esp": "Prefer the S3 for eight available GPIOs. A C3 works if your board exposes eight suitable free pins. Invert all three outputs on the + board."
+    },
+    "content": {
+      "overview": {
+        "description": "One lantern shows a mystery color, then goes dark. One player remembers it while the other cycles through colors and locks in a guess.",
+        "concepts": [
+          "Active-low outputs",
+          "Color memory"
+        ],
+        "difficulty": 3,
+        "estimatedTime": "30 mins"
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Unplug before changing wires. Use 3.3 V only. Never apply 5 V to a Pi GPIO. Check the board labels and 3.3 V compatibility before connecting."
+        ],
+        "steps": [
+          "Shut down the Pi and unplug it. Run physical pin 1 (3.3 V) and pin 6 (GND) to separate breadboard rails. Match every VCC and GND label to its rail. GPIO numbers below are BCM, with physical pins in parentheses.",
+          "Connect the yellow Button Switch S to GPIO17 (11), VCC to 3.3 V and GND to ground.",
+          "On the black button, connect − to ground and S to GPIO27 (13). Leave the center pin disconnected. Verify with a continuity meter while unplugged if the labels are unclear. Pressing should join S and −.",
+          "Connect the round RGB board’s − to ground. Connect R, G and B through separate 680 Ω resistors to GPIO23 (16), GPIO24 (18) and GPIO25 (22), respectively.",
+          "Connect the square RGB board’s + to 3.3 V. Wire R, G and B through three more individual 680 Ω resistors to GPIO5 (29), GPIO6 (31) and GPIO12 (32), respectively.",
+          "Place paper diffusers in front of both lights. The square LED shows the clue and the round LED shows your guess.",
+          "Check the wiring together. Power up with the controls at rest. Save the code as winter.py and run python3 winter.py in a Pi terminal with gpiozero installed. Keep the controls still until the first message. Ctrl+C stops the script.",
+          "Watch the clue for two seconds. Tap yellow to change your guess, then press black to reveal the answer. Trade jobs each round."
+        ],
+        "explanation": "On the square board, a low output lets current flow from + into a selected channel. The round board shares ground, so its channels light on high."
+      },
+      "code": "from gpiozero import Button, RGBLED\nfrom random import choice\nfrom time import sleep\n\ncolors = [(1,0,0), (0,1,0), (0,0,1), (1,1,0), (1,0,1), (0,1,1)]\nwith Button(17) as cycle, Button(27) as lock, \\\n     RGBLED(5, 6, 12, active_high=False, pwm=False) as clue, \\\n     RGBLED(23, 24, 25, pwm=False) as guess:\n    rest = cycle.value\n    while True:\n        target = choice(colors)\n        print(\"Remember the square light!\")\n        clue.color = target\n        sleep(2)\n        clue.off()\n        index = 0\n        guess.color = colors[index]\n        while not lock.is_pressed:\n            if cycle.value != rest:\n                index = (index + 1) % len(colors)\n                guess.color = colors[index]\n                while cycle.value != rest:\n                    sleep(0.01)\n                sleep(0.08)\n            sleep(0.01)\n        clue.color = target\n        print(\"Match!\" if colors[index] == target else \"Try again\")\n        sleep(2)\n        clue.off()\n        guess.off()\n        while lock.is_pressed:\n            sleep(0.02)\n        sleep(0.5)",
+      "codeWalkthrough": [
+        {
+          "section": "Reverse one board",
+          "explanation": "active_high=False makes gpiozero translate each color into the opposite electrical level for the square board."
+        },
+        {
+          "section": "Compare recipes",
+          "explanation": "The program checks the three channel settings. Two different lenses can show the same recipe with different brightness."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "The + board shares a positive anode. The − board shares a negative cathode.",
+        "software": "An index cycles through the six color recipes and a second button confirms the selection.",
+        "connection": "The same RGB tuple works on both boards because the driver handles polarity."
+      },
+      "experimentMode": {
+        "tweak": "Show the clue for one second.",
+        "logic": "Keep a running streak and reset it after a miss.",
+        "creative": "Try giving only weather clues such as sunset or glacier to describe the color."
+      },
+      "troubleshooting": [
+        {
+          "issue": "The square board shows opposite colors",
+          "solution": "Check its + goes to 3.3 V and keep active_high=False on the clue LED."
+        },
+        {
+          "issue": "It accepts guesses by itself",
+          "solution": "Check the black switch uses S and − with the center pin free. Release it before the next clue."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p25-sleigh-crew",
+    "level": 25,
+    "levelName": "Cooperative controls",
+    "title": "Two-Person Sleigh Crew",
+    "badgeEarned": "Flight Director",
+    "skillsLearned": [
+      "Cooperative controls",
+      "Input snapshots",
+      "Deadlines"
+    ],
+    "kit": {
+      "modules": [
+        1,
+        16,
+        22,
+        28,
+        38
+      ],
+      "extras": [
+        "2 × 680 Ω resistors",
+        "Cardboard control panel"
+      ],
+      "esp": "C3 or S3 with six free GPIOs. Use four digital inputs and two outputs. Send instructions over USB and measure deadlines with ticks_diff."
+    },
+    "content": {
+      "overview": {
+        "description": "Build a cockpit together. The pilot handles the tilt and yellow button. The navigator gets the spiral and lever. Can you follow six flight commands before time runs out?",
+        "concepts": [
+          "Input snapshots",
+          "Deadlines"
+        ],
+        "difficulty": 3,
+        "estimatedTime": "30 mins"
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Unplug before changing wires. Use 3.3 V only. Never apply 5 V to a Pi GPIO. Check the board labels and 3.3 V compatibility before connecting.",
+          "Use only intact, sealed switches. Leave any glass, damaged or unidentified liquid switches out of family builds. Keep the electronics dry."
+        ],
+        "steps": [
+          "Shut down the Pi and unplug it. Run physical pin 1 (3.3 V) and pin 6 (GND) to separate breadboard rails. Match every VCC and GND label to its rail. GPIO numbers below are BCM, with physical pins in parentheses.",
+          "Connect the yellow Button Switch S to GPIO17 (11), VCC to 3.3 V and GND to ground.",
+          "On the two-color LED, wire GND to ground, R through 680 Ω to GPIO23 (16) and G through a separate 680 Ω to GPIO24 (18).",
+          "Connect the tilt, touch and crash boards to the 3.3 V and ground rails using their VCC and GND labels. Connect their S pins to GPIO27 (13), GPIO22 (15) and GPIO5 (29), respectively.",
+          "Label the controls Launch, Bank, Map and Cargo. Mount the tilt board on a hinged card. Leave the touch pad clear, the lever free and the card upright.",
+          "Check the wiring together. Power up with the controls at rest. Save the code as winter.py and run python3 winter.py in a Pi terminal with gpiozero installed. Keep the controls still until the first message. Ctrl+C stops the script.",
+          "Read each command aloud. Change only that control, hold it until the verdict, then return it to rest. Green means a point. Red means a miss. Aim for six points."
+        ],
+        "explanation": "Each control has its own input and resting level. The Pi compares a set of four current readings with the four readings it learned at startup."
+      },
+      "code": "from gpiozero import Button, LED\nfrom random import choice\nfrom time import monotonic, sleep\n\nwith Button(17) as key, Button(27) as tilt, Button(22, pull_up=False) as touch, \\\n     Button(5) as lever, LED(23) as red, LED(24) as green:\n    controls = [key, tilt, touch, lever]\n    commands = [\"Launch! Press yellow\", \"Bank! Tip the card\",\n                \"Map! Touch the spiral\", \"Cargo! Press the lever\"]\n    sleep(1)\n    rest = [control.value for control in controls]\n\n    def changed():\n        return [i for i in range(4) if controls[i].value != rest[i]]\n\n    score = 0\n    for turn in range(6):\n        print(\"Return all controls to rest.\")\n        while changed():\n            sleep(0.02)\n        sleep(0.3)\n        target = choice(range(4))\n        print(commands[target])\n        deadline = monotonic() + 4\n        moves = []\n        while monotonic() < deadline:\n            moves = changed()\n            if moves:\n                break\n            sleep(0.01)\n        if moves == [target]:\n            score += 1\n            green.on()\n            print(\"On course!\")\n        else:\n            red.on()\n            print(\"Too late!\" if not moves else \"Wrong control!\")\n        sleep(1)\n        red.off()\n        green.off()\n    print(\"Flight score\", score, \"out of 6\")",
+      "codeWalkthrough": [
+        {
+          "section": "Match each command",
+          "explanation": "The control list and command list have the same order. A single random index selects both the sentence and the correct input."
+        },
+        {
+          "section": "Check a snapshot",
+          "explanation": "changed returns the positions of controls away from rest. Only a list containing the requested position alone scores."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "A tilt, a touch and two mechanical presses all produce digital changes.",
+        "software": "Each turn ends on the first detected change or when the four-second deadline expires.",
+        "connection": "Returning to rest separates one move from the next. A stuck lever keeps the next command waiting."
+      },
+      "experimentMode": {
+        "tweak": "Give a new pilot six seconds per turn.",
+        "logic": "Subtract a quarter second from the allowance after every success.",
+        "creative": "Build a cardboard dashboard and swap pilot and navigator roles halfway through."
+      },
+      "troubleshooting": [
+        {
+          "issue": "It never leaves the rest message",
+          "solution": "Return the tilt card to its original angle, release the lever and lift your finger. Restart with all controls clear."
+        },
+        {
+          "issue": "The wrong command wins",
+          "solution": "Trace the four S leads in command order. Physical pins should be 11, 13, 15 and 29."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p26-snow-cabin",
+    "level": 26,
+    "levelName": "SPI picture making",
+    "title": "Snow Cabin Postcard",
+    "badgeEarned": "Cabin Illustrator",
+    "skillsLearned": [
+      "ST7789 TFT",
+      "Pillow drawing",
+      "Button edges"
+    ],
+    "kit": {
+      "modules": [
+        38
+      ],
+      "screens": 1,
+      "extras": [],
+      "esp": "C3 or S3. Use an ST7789 SPI driver and a digital input. Draw each shape directly on the panel to save memory."
+    },
+    "content": {
+      "overview": {
+        "description": "Make a tiny winter postcard that switches from a sunny snowfield to a cabin under the stars. One builder can sketch the scene on grid paper while the other translates it into pixels.",
+        "concepts": [
+          "Coordinates",
+          "Drawing order",
+          "Digital input"
+        ],
+        "difficulty": 3,
+        "estimatedTime": "40 mins"
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Unplug the Pi before wiring. Check that your exact MRD board accepts 3.3 V power and logic. Never feed a Pi signal pin 5 V.",
+          "The photos identify the controller but do not specify the BLK backlight circuit. Leave BLK open unless the seller confirms how to enable it. Never power a backlight from a GPIO."
+        ],
+        "steps": [
+          "Use a 40-pin Raspberry Pi and short jumpers. With power disconnected, take 3.3 V from physical pin 1 and ground from pin 6 to separate breadboard rails. Connect TFT VCC and GND to their matching rails.",
+          "Wire the TFT by its front labels. SCL goes to GPIO11 (pin 23, SPI clock) and SDA to GPIO10 (pin 19, MOSI). The screen uses SPI even though these labels resemble I²C.",
+          "Connect RES to GPIO24 (pin 18), DC to GPIO25 (pin 22) and CS to GPIO5 (pin 29). Leave the Pi’s CE0 and CE1 pins free.",
+          "Connect the yellow button’s VCC to 3.3 V, GND to ground and S to GPIO16 (pin 36). Leave it released during startup so the program can learn the resting signal.",
+          "Power up. In sudo raspi-config, open Interface Options and enable SPI. Reboot if prompted.",
+          "In a Pi terminal, create a Python environment once with python3 -m venv --system-site-packages ~/winter and activate it in each new terminal with source ~/winter/bin/activate.",
+          "Install the packages with python -m pip install adafruit-blinka adafruit-circuitpython-rgb-display pillow numpy gpiozero",
+          "Save the full script as winter.py and run python winter.py from that terminal. Press Ctrl+C to stop.",
+          "Press and hold the button. The sun should turn into a crescent once. Release and press again for daylight."
+        ],
+        "explanation": "The switch sends a single bit. The Pi uses it to choose a whole scene and sends the finished image through SPI."
+      },
+      "code": "from gpiozero import Button\nfrom time import sleep\nimport board\nfrom digitalio import DigitalInOut\nfrom adafruit_rgb_display import st7789\nfrom PIL import Image, ImageDraw\n\nspi = board.SPI()\n\ndef screen(select, data, reset):\n    return st7789.ST7789(\n        spi, cs=DigitalInOut(select), dc=DigitalInOut(data),\n        rst=DigitalInOut(reset), width=240, height=240,\n        y_offset=80, rotation=180\n    )\n\npanel = screen(board.D5, board.D25, board.D24)\n\ndef postcard(night):\n    card = Image.new(\"RGB\", (240, 240), \"#101939\" if night else \"#73cefa\")\n    pen = ImageDraw.Draw(card)\n    pen.ellipse((166, 26, 212, 72), fill=\"#ffe692\")\n    if night:\n        pen.ellipse((154, 18, 200, 64), fill=\"#101939\")\n        for x, y in [(25, 32), (75, 68), (99, 18), (142, 53), (210, 95)]:\n            pen.ellipse((x, y, x+3, y+3), fill=\"white\")\n    pen.rectangle((0, 165, 239, 239), fill=\"#d8efff\")\n    pen.rectangle((62, 125, 178, 195), fill=\"#8c4635\")\n    pen.polygon([(42, 130), (120, 70), (198, 130)], fill=\"white\")\n    pen.rectangle((82, 145, 109, 172), fill=\"gold\" if night else \"#213251\")\n    pen.rectangle((128, 146, 157, 195), fill=\"#492836\")\n    panel.image(card)\n\nwith Button(16, bounce_time=0.04) as key:\n    idle = key.is_pressed\n    held = night = False\n    postcard(night)\n    print(\"Daylight! Press for moonlight.\")\n    while True:\n        down = key.is_pressed != idle\n        if down and not held:\n            night = not night\n            postcard(night)\n        held = down\n        sleep(0.02)",
+      "codeWalkthrough": [
+        {
+          "section": "Paint from the sky forward",
+          "explanation": "Pixels start at (0, 0) in the top left. A sky-colored circle hides part of the moon. Draw the door last so the wall cannot cover it."
+        },
+        {
+          "section": "Make a long press count once",
+          "explanation": "Only the transition from released to pressed flips night. Holding the button leaves the picture alone."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "CS tells this panel to listen. DC distinguishes commands from picture data.",
+        "software": "Pillow builds the whole picture in memory. panel.image sends it in one update.",
+        "connection": "The panel keeps the last picture while the Pi waits for another press."
+      },
+      "experimentMode": {
+        "tweak": "Move the cabin window ten pixels to the left.",
+        "logic": "Cycle through morning, afternoon and night using a counter modulo three.",
+        "creative": "Exchange hand-drawn postcards and program each other’s designs."
+      },
+      "troubleshooting": [
+        {
+          "issue": "The picture changes on release",
+          "solution": "Restart with the button untouched. Check that S reaches physical pin 36."
+        },
+        {
+          "issue": "The backlight is dark or the screen stays blank",
+          "solution": "Power down. Verify VCC, ground and the seller’s BLK requirements first. If lit but blank, recheck CS, RES and DC, then confirm SPI is enabled and no other SPI program is running."
+        },
+        {
+          "issue": "Part of the picture is missing or upside down",
+          "solution": "Some 240-row panels start at a different row. Try y_offset=0 instead of 80. For an upside-down picture, change rotation from 180 to 0."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p27-ice-pond",
+    "level": 27,
+    "levelName": "Tilt controls",
+    "title": "Tilt the Ice Pond",
+    "badgeEarned": "Ice Navigator",
+    "skillsLearned": [
+      "ADXL345",
+      "I²C and SPI",
+      "Collision detection"
+    ],
+    "kit": {
+      "modules": [
+        21
+      ],
+      "screens": 1,
+      "extras": [
+        "Small piece of cardboard and tape"
+      ],
+      "esp": "C3 or S3 with enough free pins. Read the ADXL345 over I²C and redraw only the moving puck and target over SPI."
+    },
+    "content": {
+      "overview": {
+        "description": "Turn a piece of cardboard into a steering wheel. Tip it gently to slide a snowball between four targets. Can you complete the course without touching the rim?",
+        "concepts": [
+          "Acceleration",
+          "Dead zone",
+          "Distance"
+        ],
+        "difficulty": 4,
+        "estimatedTime": "45 mins"
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Unplug the Pi before wiring. Check that your exact MRD board accepts 3.3 V power and logic. Never feed a Pi signal pin 5 V.",
+          "The photos identify the controller but do not specify the BLK backlight circuit. Leave BLK open unless the seller confirms how to enable it. Never power a backlight from a GPIO."
+        ],
+        "steps": [
+          "Use a 40-pin Raspberry Pi and short jumpers. With power disconnected, take 3.3 V from physical pin 1 and ground from pin 6 to separate breadboard rails. Connect TFT VCC and GND to their matching rails.",
+          "Wire the TFT by its front labels. SCL goes to GPIO11 (pin 23, SPI clock) and SDA to GPIO10 (pin 19, MOSI). The screen uses SPI even though these labels resemble I²C.",
+          "Connect RES to GPIO24 (pin 18), DC to GPIO25 (pin 22) and CS to GPIO5 (pin 29). Leave the Pi’s CE0 and CE1 pins free.",
+          "Use the ADXL345’s four-pin header. Connect VCC to 3.3 V, GND to ground, SDA to GPIO2 (pin 3) and SCL to GPIO3 (pin 5). Keep these two wires separate from the TFT’s SDA and SCL.",
+          "Tape only the accelerometer to a cardboard paddle with a little slack in the leads. Leave the Pi and screen on the table. Rest the paddle flat for startup.",
+          "Power up. In sudo raspi-config, open Interface Options and enable SPI and I²C. Reboot if prompted.",
+          "In a Pi terminal, create a Python environment once with python3 -m venv --system-site-packages ~/winter and activate it in each new terminal with source ~/winter/bin/activate.",
+          "Install the packages with python -m pip install adafruit-blinka adafruit-circuitpython-rgb-display pillow numpy gpiozero adafruit-circuitpython-adxl34x",
+          "Save the full script as winter.py and run python winter.py from that terminal. Press Ctrl+C to stop.",
+          "Tip the paddle along one axis at a time. Steer the white puck into the gold ring and watch the ring move."
+        ],
+        "explanation": "At rest, the sensor measures gravity along its axes. Tilting the board changes the share measured along X and Y."
+      },
+      "code": "import busio\nimport adafruit_adxl34x\nfrom time import sleep\nimport board\nfrom digitalio import DigitalInOut\nfrom adafruit_rgb_display import st7789\nfrom PIL import Image, ImageDraw\n\nspi = board.SPI()\n\ndef screen(select, data, reset):\n    return st7789.ST7789(\n        spi, cs=DigitalInOut(select), dc=DigitalInOut(data),\n        rst=DigitalInOut(reset), width=240, height=240,\n        y_offset=80, rotation=180\n    )\n\npanel = screen(board.D5, board.D25, board.D24)\n\nsensor = adafruit_adxl34x.ADXL345(busio.I2C(board.SCL, board.SDA))\nx0, y0, _ = sensor.acceleration\ntargets = [(55, 55), (185, 55), (185, 185), (55, 185)]\nx = y = 120\nscore = 0\n\ndef slide(position, tilt):\n    if abs(tilt) < 0.45:\n        return position\n    return max(10, min(229, position + round(tilt * 2)))\n\nprint(\"Steer the snowball into each ring.\")\nwhile True:\n    ax, ay, _ = sensor.acceleration\n    x = slide(x, ax - x0)\n    y = slide(y, y0 - ay)\n    tx, ty = targets[score % len(targets)]\n    if (x - tx)**2 + (y - ty)**2 <= 14**2:\n        score += 1\n        print(\"Rings:\", score)\n        tx, ty = targets[score % len(targets)]\n    ice = Image.new(\"RGB\", (240, 240), \"#0b465c\")\n    pen = ImageDraw.Draw(ice)\n    pen.ellipse((tx-21, ty-21, tx+21, ty+21), outline=\"gold\", width=4)\n    pen.ellipse((x-7, y-7, x+7, y+7), fill=\"white\")\n    pen.text((92, 8), f\"Rings {score}\", fill=\"white\")\n    panel.image(ice)\n    sleep(0.04)",
+      "codeWalkthrough": [
+        {
+          "section": "Give the paddle a neutral position",
+          "explanation": "The first reading becomes the center. Ignore changes under 0.45 m/s² so a tiny wobble cannot send the puck across the pond."
+        },
+        {
+          "section": "Score a ring",
+          "explanation": "Compare squared distance to the squared target radius. Moving the target immediately prevents repeat scores."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "This Keyes breakout exposes a four-wire I²C header beside the longer header.",
+        "software": "The slide function limits the center to a safe rectangle so every part of the puck stays visible.",
+        "connection": "Each frame borrows two accelerometer readings to decide how far the puck moves."
+      },
+      "experimentMode": {
+        "tweak": "Try a tilt multiplier of 1 or 3 and compare steering.",
+        "logic": "Count rim touches when x or y first reaches 10 or 229.",
+        "creative": "Draw a course on paper, then replace the four targets with your route."
+      },
+      "troubleshooting": [
+        {
+          "issue": "The sensor cannot be found",
+          "solution": "Verify I²C is enabled and check the four-pin header. The library expects address 0x53. If your board is configured for 0x1D, pass address=0x1D to ADXL345."
+        },
+        {
+          "issue": "The puck rolls the wrong way",
+          "solution": "Rotate the paddle or swap the order of subtraction on the affected axis. Restart on a level surface."
+        },
+        {
+          "issue": "The backlight is dark or the screen stays blank",
+          "solution": "Power down. Verify VCC, ground and the seller’s BLK requirements first. If lit but blank, recheck CS, RES and DC, then confirm SPI is enabled and no other SPI program is running."
+        },
+        {
+          "issue": "Part of the picture is missing or upside down",
+          "solution": "Some 240-row panels start at a different row. Try y_offset=0 instead of 80. For an upside-down picture, change rotation from 180 to 0."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p28-warm-hands",
+    "level": 28,
+    "levelName": "Temperature history",
+    "title": "Warm Hands Plotter",
+    "badgeEarned": "Curve Collector",
+    "skillsLearned": [
+      "DS18B20",
+      "1-Wire",
+      "Rolling graph"
+    ],
+    "kit": {
+      "modules": [
+        12
+      ],
+      "screens": 1,
+      "extras": [
+        "4.7 kΩ resistor only if the board lacks a pull-up"
+      ],
+      "esp": "C3 or S3. Replace Linux sensor files with MicroPython’s onewire and ds18x20 modules. Keep the same graph scale and use an ST7789 driver."
+    },
+    "content": {
+      "overview": {
+        "description": "Can you spot when someone warmed the sensor just by looking at a graph? Make the screen remember the last 50 readings and challenge a partner to read the curve.",
+        "concepts": [
+          "Time series",
+          "Error checks",
+          "Scaling"
+        ],
+        "difficulty": 4,
+        "estimatedTime": "40 mins"
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Unplug the Pi before wiring. Check that your exact MRD board accepts 3.3 V power and logic. Never feed a Pi signal pin 5 V.",
+          "The photos identify the controller but do not specify the BLK backlight circuit. Leave BLK open unless the seller confirms how to enable it. Never power a backlight from a GPIO.",
+          "Keep the board dry. Touch only the black plastic sensor body with dry fingers. Keep liquids and heaters away."
+        ],
+        "steps": [
+          "Use a 40-pin Raspberry Pi and short jumpers. With power disconnected, take 3.3 V from physical pin 1 and ground from pin 6 to separate breadboard rails. Connect TFT VCC and GND to their matching rails.",
+          "Wire the TFT by its front labels. SCL goes to GPIO11 (pin 23, SPI clock) and SDA to GPIO10 (pin 19, MOSI). The screen uses SPI even though these labels resemble I²C.",
+          "Connect RES to GPIO24 (pin 18), DC to GPIO25 (pin 22) and CS to GPIO5 (pin 29). Leave the Pi’s CE0 and CE1 pins free.",
+          "Connect the DS18B20 board’s VCC to 3.3 V, GND to ground and S to GPIO4 (pin 7). Use one sensor for this test.",
+          "Check for a pull-up between S and VCC. The photographed board has a resistor marked 472. Add an external 4.7 kΩ between S and 3.3 V only if no pull-up is fitted.",
+          "Power up. In sudo raspi-config, open Interface Options and enable SPI and 1-Wire. Reboot if prompted.",
+          "In a Pi terminal, create a Python environment once with python3 -m venv --system-site-packages ~/winter and activate it in each new terminal with source ~/winter/bin/activate.",
+          "Install the packages with python -m pip install adafruit-blinka adafruit-circuitpython-rgb-display pillow numpy gpiozero",
+          "Save the full script as winter.py and run python winter.py from that terminal. Press Ctrl+C to stop.",
+          "Collect ten room readings. Gently hold the black sensor body for 20 seconds, then release. Watch the line rise and drift back."
+        ],
+        "explanation": "The Pi reads temperature digitally. The graph places the newest sample on the right once the history fills up."
+      },
+      "code": "from glob import glob\nfrom pathlib import Path\nfrom collections import deque\nfrom time import sleep\nimport board\nfrom digitalio import DigitalInOut\nfrom adafruit_rgb_display import st7789\nfrom PIL import Image, ImageDraw\n\nspi = board.SPI()\n\ndef screen(select, data, reset):\n    return st7789.ST7789(\n        spi, cs=DigitalInOut(select), dc=DigitalInOut(data),\n        rst=DigitalInOut(reset), width=240, height=240,\n        y_offset=80, rotation=180\n    )\n\npanel = screen(board.D5, board.D25, board.D24)\n\ndef read_celsius():\n    try:\n        file = glob('/sys/bus/w1/devices/28-*/w1_slave')[0]\n        lines = Path(file).read_text().splitlines()\n        if lines[0].endswith(\"YES\") and \"t=\" in lines[1]:\n            return int(lines[1].split(\"t=\")[1]) / 1000\n    except (OSError, IndexError, ValueError):\n        pass\n    return None\n\nhistory = deque(maxlen=50)\nwhile True:\n    temp = read_celsius()\n    chart = Image.new(\"RGB\", (240, 240), \"#0b2536\")\n    pen = ImageDraw.Draw(chart)\n    label = \"Check probe\" if temp is None else f\"{temp:.1f} C\"\n    print(label)\n    pen.text((28, 10), \"Warm hands    \" + label, fill=\"white\")\n    for mark in (10, 20, 30, 40):\n        y = 210 - (mark - 10) * 6\n        pen.line((28, y, 224, y), fill=\"#34596c\")\n        pen.text((5, y-5), str(mark), fill=\"white\")\n    history.append(temp)\n    previous = None\n    for i, value in enumerate(history):\n        if value is None:\n            previous = None\n            continue\n        x = 28 + 4*i\n        y = 210 - round((max(10, min(40, value)) - 10) * 6)\n        if previous:\n            pen.line([previous, (x, y)], fill=\"#55efc4\", width=2)\n        pen.ellipse((x-2, y-2, x+2, y+2), fill=\"gold\")\n        previous = (x, y)\n    panel.image(chart)\n    sleep(1)",
+      "codeWalkthrough": [
+        {
+          "section": "Read the checksum first",
+          "explanation": "Linux reports YES when the integrity check passes. Divide the temperature in thousandths of a degree by 1,000. A missing sensor or failed check leaves a gap."
+        },
+        {
+          "section": "Scale the graph",
+          "explanation": "The chart covers 10 to 40 °C at six pixels per degree. Numbers outside that range keep their true text value while the graph stops at its edge."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "A pull-up returns the shared data wire to its high state between pulses.",
+        "software": "A deque with a maximum length discards the oldest point automatically.",
+        "connection": "The chart spaces samples evenly. Each interval includes sensor conversion and drawing time plus a one-second pause."
+      },
+      "experimentMode": {
+        "tweak": "Compare five seconds and twenty seconds of warming.",
+        "logic": "Use a different dot color when a reading is lower than the last.",
+        "creative": "Hide the sensor behind cardboard and ask a partner to narrate the graph."
+      },
+      "troubleshooting": [
+        {
+          "issue": "The display says Check probe",
+          "solution": "Allow the Pi a few seconds to find a 28- device under /sys/bus/w1/devices. Check the 1-Wire setting, reboot and verify GPIO4 and the pull-up with power off."
+        },
+        {
+          "issue": "The backlight is dark or the screen stays blank",
+          "solution": "Power down. Verify VCC, ground and the seller’s BLK requirements first. If lit but blank, recheck CS, RES and DC, then confirm SPI is enabled and no other SPI program is running."
+        },
+        {
+          "issue": "Part of the picture is missing or upside down",
+          "solution": "Some 240-row panels start at a different row. Try y_offset=0 instead of 80. For an upside-down picture, change rotation from 180 to 0."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p29-snowflake-studio",
+    "level": 29,
+    "levelName": "Rotational symmetry",
+    "title": "Snowflake Studio",
+    "badgeEarned": "Symmetry Artist",
+    "skillsLearned": [
+      "Rotary encoder",
+      "Polar coordinates",
+      "ST7789 drawing"
+    ],
+    "kit": {
+      "modules": [
+        34
+      ],
+      "screens": 1,
+      "extras": [],
+      "esp": "C3 or S3. Use a quadrature encoder library and an ST7789 driver with line drawing. Keep the angle calculations."
+    },
+    "content": {
+      "overview": {
+        "description": "Spin the dial to grow six matching branches. Click the shaft to change the ink. Trade places and see who can reproduce a partner’s snowflake.",
+        "concepts": [
+          "Radians",
+          "Rotational symmetry",
+          "Counting steps"
+        ],
+        "difficulty": 4,
+        "estimatedTime": "45 mins"
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Unplug the Pi before wiring. Check that your exact MRD board accepts 3.3 V power and logic. Never feed a Pi signal pin 5 V.",
+          "The photos identify the controller but do not specify the BLK backlight circuit. Leave BLK open unless the seller confirms how to enable it. Never power a backlight from a GPIO."
+        ],
+        "steps": [
+          "Use a 40-pin Raspberry Pi and short jumpers. With power disconnected, take 3.3 V from physical pin 1 and ground from pin 6 to separate breadboard rails. Connect TFT VCC and GND to their matching rails.",
+          "Wire the TFT by its front labels. SCL goes to GPIO11 (pin 23, SPI clock) and SDA to GPIO10 (pin 19, MOSI). The screen uses SPI even though these labels resemble I²C.",
+          "Connect RES to GPIO24 (pin 18), DC to GPIO25 (pin 22) and CS to GPIO5 (pin 29). Leave the Pi’s CE0 and CE1 pins free.",
+          "Connect the encoder’s VCC to 3.3 V and GND to ground. Run CLK to GPIO17 (pin 11), DT to GPIO27 (pin 13) and SW to GPIO22 (pin 15).",
+          "Power up. In sudo raspi-config, open Interface Options and enable SPI. Reboot if prompted.",
+          "In a Pi terminal, create a Python environment once with python3 -m venv --system-site-packages ~/winter and activate it in each new terminal with source ~/winter/bin/activate.",
+          "Install the packages with python -m pip install adafruit-blinka adafruit-circuitpython-rgb-display pillow numpy gpiozero",
+          "Save the full script as winter.py and run python winter.py from that terminal. Press Ctrl+C to stop.",
+          "Turn the knob slowly. All six branch pairs should grow together. Click for a new color."
+        ],
+        "explanation": "The encoder reports how far you turned. Its push switch can change the ink without changing branch length."
+      },
+      "code": "from gpiozero import RotaryEncoder, Button\nfrom math import cos, sin, tau\nfrom time import sleep\nimport board\nfrom digitalio import DigitalInOut\nfrom adafruit_rgb_display import st7789\nfrom PIL import Image, ImageDraw\n\nspi = board.SPI()\n\ndef screen(select, data, reset):\n    return st7789.ST7789(\n        spi, cs=DigitalInOut(select), dc=DigitalInOut(data),\n        rst=DigitalInOut(reset), width=240, height=240,\n        y_offset=80, rotation=180\n    )\n\npanel = screen(board.D5, board.D25, board.D24)\n\ndef point(origin, angle, length):\n    x, y = origin\n    return (x + round(length*cos(angle)), y + round(length*sin(angle)))\n\ndef snowflake(size, ink):\n    frame = Image.new(\"RGB\", (240, 240), \"#132348\")\n    pen = ImageDraw.Draw(frame)\n    center = (120, 120)\n    for arm in range(6):\n        angle = arm * tau / 6\n        pen.line([center, point(center, angle, 104)], fill=ink, width=4)\n        for radius in (42, 68):\n            root = point(center, angle, radius)\n            for side in (-1, 1):\n                tip = point(root, angle + side*tau/8, size)\n                pen.line([root, tip], fill=ink, width=3)\n    panel.image(frame)\n\ninks = [\"white\", \"gold\", \"#75efde\", \"#ff91ad\"]\nprint(\"Turn to grow branches. Click to change color.\")\nwith RotaryEncoder(17, 27, max_steps=16) as dial, Button(22, bounce_time=0.05) as key:\n    color = 0\n    held = False\n    last = None\n    while True:\n        down = key.is_pressed\n        if down and not held:\n            color = (color + 1) % len(inks)\n        held = down\n        design = (20 + dial.steps, inks[color])\n        if design != last:\n            snowflake(*design)\n            last = design\n        sleep(0.02)",
+      "codeWalkthrough": [
+        {
+          "section": "Repeat a branch six times",
+          "explanation": "tau is one full turn in radians. Each arm starts one sixth of a turn after the last. A pair of smaller lines points to either side."
+        },
+        {
+          "section": "Redraw only on change",
+          "explanation": "The pair of length and color uniquely describes a picture. Checking it against last avoids sending identical frames."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "CLK and DT change at slightly different times, revealing direction. SW reads the click separately.",
+        "software": "Sine and cosine turn length and angle into changes in screen coordinates.",
+        "connection": "The dial can move 16 steps either side of zero in this script, giving branch lengths from 4 to 36 pixels."
+      },
+      "experimentMode": {
+        "tweak": "Change both sixes in the arm loop to eight.",
+        "logic": "Make the second pair of side branches half as long.",
+        "creative": "Choose two colors and alternate them between odd and even arms."
+      },
+      "troubleshooting": [
+        {
+          "issue": "Turning stops changing the pattern",
+          "solution": "Reverse direction at the software limit. If the knob always acts backward, swap the two pin numbers inside RotaryEncoder."
+        },
+        {
+          "issue": "The backlight is dark or the screen stays blank",
+          "solution": "Power down. Verify VCC, ground and the seller’s BLK requirements first. If lit but blank, recheck CS, RES and DC, then confirm SPI is enabled and no other SPI program is running."
+        },
+        {
+          "issue": "Part of the picture is missing or upside down",
+          "solution": "Some 240-row panels start at a different row. Try y_offset=0 instead of 80. For an upside-down picture, change rotation from 180 to 0."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p30-tile-team",
+    "level": 30,
+    "levelName": "Two-player SPI game",
+    "title": "Two-Screen Tile Team",
+    "badgeEarned": "Twin Screen Teammate",
+    "skillsLearned": [
+      "Dual ST7789 TFTs",
+      "Shared SPI bus",
+      "Sets and grids"
+    ],
+    "kit": {
+      "modules": [
+        34,
+        38
+      ],
+      "screens": 2,
+      "extras": [
+        "Cardboard divider"
+      ],
+      "esp": "Prefer an S3 with enough free GPIO. Share SPI clock and data, reserve separate chip selects and redraw tiles directly. Check your exact board’s pinout and power budget first."
+    },
+    "content": {
+      "overview": {
+        "description": "Put a cardboard wall between the screens. The caller sees a secret constellation. The artist turns and clicks a knob to copy it using only spoken directions. The caller presses the yellow button to check the team’s work.",
+        "concepts": [
+          "Chip select",
+          "Grid indexing",
+          "Set equality"
+        ],
+        "difficulty": 5,
+        "estimatedTime": "60 mins"
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Unplug the Pi before wiring. Check that your exact MRD board accepts 3.3 V power and logic. Never feed a Pi signal pin 5 V.",
+          "The photos identify the controller but do not specify the BLK backlight circuit. Leave BLK open unless the seller confirms how to enable it. Never power a backlight from a GPIO.",
+          "Test each panel separately with Snow Cabin Postcard first. Check combined 3.3 V current requirements against your Pi’s available supply before connecting both."
+        ],
+        "steps": [
+          "Use a 40-pin Raspberry Pi and short jumpers. With power disconnected, take 3.3 V from physical pin 1 and ground from pin 6 to separate breadboard rails. Connect TFT VCC and GND to their matching rails.",
+          "Wire the TFT by its front labels. SCL goes to GPIO11 (pin 23, SPI clock) and SDA to GPIO10 (pin 19, MOSI). The screen uses SPI even though these labels resemble I²C.",
+          "Connect RES to GPIO24 (pin 18), DC to GPIO25 (pin 22) and CS to GPIO5 (pin 29). Leave the Pi’s CE0 and CE1 pins free.",
+          "Label the first TFT Caller. On the Artist TFT, share the same VCC, GND, SCL and SDA connections. Use separate control wires for the next step.",
+          "For Artist only, wire CS to GPIO6 (pin 31), DC to GPIO23 (pin 16) and RES to GPIO12 (pin 32). Place cardboard between panels so only the caller sees the secret.",
+          "Connect the encoder’s VCC to 3.3 V and GND to ground. Run CLK to GPIO17 (pin 11), DT to GPIO27 (pin 13) and SW to GPIO22 (pin 15).",
+          "Connect the yellow button’s VCC to 3.3 V, GND to ground and S to GPIO16 (pin 36). Leave it released during startup so the program can learn the resting signal.",
+          "Power up. In sudo raspi-config, open Interface Options and enable SPI. Reboot if prompted.",
+          "In a Pi terminal, create a Python environment once with python3 -m venv --system-site-packages ~/winter and activate it in each new terminal with source ~/winter/bin/activate.",
+          "Install the packages with python -m pip install adafruit-blinka adafruit-circuitpython-rgb-display pillow numpy gpiozero",
+          "Save the full script as winter.py and run python winter.py from that terminal. Press Ctrl+C to stop.",
+          "Start at the top left. The artist turns to move the gold border and clicks to toggle a square. The caller presses yellow to check. A match deals a fresh board. Swap jobs after each round."
+        ],
+        "explanation": "Both panels receive the same clock and data. Each listens only when its own CS signal selects it. Separate reset wires keep the second panel from resetting the first."
+      },
+      "code": "from random import sample\nfrom gpiozero import RotaryEncoder, Button\nfrom time import sleep\nimport board\nfrom digitalio import DigitalInOut\nfrom adafruit_rgb_display import st7789\nfrom PIL import Image, ImageDraw\n\nspi = board.SPI()\n\ndef screen(select, data, reset):\n    return st7789.ST7789(\n        spi, cs=DigitalInOut(select), dc=DigitalInOut(data),\n        rst=DigitalInOut(reset), width=240, height=240,\n        y_offset=80, rotation=180\n    )\n\npanel = screen(board.D5, board.D25, board.D24)\nartist = screen(board.D6, board.D23, board.D12)\n\ndef draw(display, tiles, cursor, label):\n    frame = Image.new(\"RGB\", (240, 240), \"#11243b\")\n    pen = ImageDraw.Draw(frame)\n    pen.text((22, 8), label, fill=\"white\")\n    for i in range(16):\n        x = 22 + (i % 4) * 50\n        y = 29 + (i // 4) * 50\n        pen.rectangle((x, y, x+44, y+44),\n                      fill=\"#6af0df\" if i in tiles else \"#29435e\",\n                      outline=\"gold\" if i == cursor else \"#385674\", width=3)\n    display.image(frame)\n\ntarget = set(sample(range(16), 5))\ntiles = set()\nwins = 0\nmessage = \"Copy five tiles\"\nprint(\"Caller sees the target. Artist turns and clicks.\")\nwith RotaryEncoder(17, 27, max_steps=0) as dial, Button(22, bounce_time=0.05) as ink, Button(16, bounce_time=0.05) as check:\n    idle = check.is_pressed\n    drawing = checking = False\n    last = None\n    draw(panel, target, None, \"Caller / describe this\")\n    while True:\n        cursor = dial.steps % 16\n        mark, test = ink.is_pressed, check.is_pressed != idle\n        if mark and not drawing:\n            tiles.symmetric_difference_update({cursor})\n            message = \"Ready to check?\"\n        if test and not checking:\n            if tiles == target:\n                wins += 1\n                tiles.clear()\n                target = set(sample(range(16), 5))\n                message = f\"Matched! Wins {wins}\"\n                draw(panel, target, None, \"New round / swap roles\")\n            else:\n                message = f\"{len(tiles ^ target)} tiles differ\"\n            print(message)\n        drawing, checking = mark, test\n        state = (cursor, frozenset(tiles), message)\n        if state != last:\n            draw(artist, tiles, cursor, message)\n            last = state\n        sleep(0.02)",
+      "codeWalkthrough": [
+        {
+          "section": "Find a tile",
+          "explanation": "Cells run from 0 to 15 across four rows. Remainder by four gives a column, integer division by four gives a row. Turning left from zero wraps to 15."
+        },
+        {
+          "section": "Compare two pictures",
+          "explanation": "Each set contains the lit cell numbers. Toggling adds an absent number or removes a present one. The ^ operator finds squares lit on exactly one screen."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "One SPI bus carries both pictures in turn. The driver controls two ordinary GPIO pins as separate chip selects.",
+        "software": "Each player has a different view of the same round. Only a correct check draws a fresh secret.",
+        "connection": "The Pi can send just the artist’s picture while the caller’s panel holds its pattern."
+      },
+      "experimentMode": {
+        "tweak": "Try three secret tiles first, then seven. Update both sample calls and the opening message.",
+        "logic": "Track how many checks the team needs before each match.",
+        "creative": "Play without numbers. Invent directions such as north of the campfire or two steps toward sunrise."
+      },
+      "troubleshooting": [
+        {
+          "issue": "Both panels show the same picture",
+          "solution": "Unplug the Pi and separate the CS wires. Caller uses physical pin 29 and Artist uses pin 31. Check that the DC and RES pairs are separate too."
+        },
+        {
+          "issue": "The cursor moves but nothing lights",
+          "solution": "The encoder’s SW is separate from CLK and DT. Check the connection to physical pin 15 and press the shaft until it clicks."
+        },
+        {
+          "issue": "The backlight is dark or the screen stays blank",
+          "solution": "Power down. Verify VCC, ground and the seller’s BLK requirements first. If lit but blank, recheck CS, RES and DC, then confirm SPI is enabled and no other SPI program is running."
+        },
+        {
+          "issue": "Part of the picture is missing or upside down",
+          "solution": "Some 240-row panels start at a different row. Try y_offset=0 instead of 80. For an upside-down picture, change rotation from 180 to 0."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p31-shadow-race",
+    "level": 31,
+    "title": "Shadow Photo Finish",
+    "badgeEarned": "Shadow Sprinter",
+    "levelName": "Analog experiments",
+    "skillsLearned": [
+      "Baseline subtraction",
+      "First crossing"
+    ],
+    "kit": {
+      "modules": [
+        8,
+        9
+      ],
+      "extras": [
+        "MCP3008 DIP-16",
+        "Opaque card"
+      ],
+      "esp": "On C3 or S3, replace gpiozero with machine.ADC on suitable ADC pins. Check voltage range and attenuation, then scale read_u16() by 65535 and recalibrate."
+    },
+    "content": {
+      "overview": {
+        "description": "Sweep a card across two light sensors. Can the Pi tell which way it went?",
+        "estimatedTime": "30 mins",
+        "difficulty": 3,
+        "concepts": [
+          "Baseline subtraction",
+          "First crossing"
+        ]
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Use only modules confirmed for 3.3 V supply and 0–3.3 V signals here. If the pinout, output type or voltage is uncertain, stop and check the board documentation with an adult."
+        ],
+        "steps": [
+          "Shut down and unplug your Raspberry Pi. Start with a clear breadboard and jumpers. One builder traces the connections while the other checks labels.",
+          "With the Pi shut down and unplugged, place the MCP3008 DIP chip across the breadboard gap. The dot marks pin 1. Count counterclockwise from above.",
+          "Connect Pi physical pin 1 (3.3 V) to the positive rail and pin 6 (GND) to ground. Connect MCP3008 pins 15 and 16 to positive, and pins 9 and 14 to ground.",
+          "Connect MCP3008 CLK (13), DOUT (12), DIN (11) and CS (10) to Pi physical pins 23, 21, 19 and 24 respectively.",
+          "Follow each module’s printed labels. Connect + or VCC to 3.3 V (Pi pin 1) and − or GND to ground (pin 6) using shared rails.",
+          "Use the modules’ analog outputs (S or AO). CH0 to CH3 are MCP3008 pins 1 to 4 in order. Keep every input within the ground and 3.3 V rails.",
+          "Connect the photoresistor signal to CH0 and TEMT6000 signal to CH1. Face them the same way, a finger width apart.",
+          "Check the circuit and power up. Enable SPI in raspi-config and reboot if asked. Save the Python below as winter.py and run python3 winter.py in your Pi’s gpiozero environment. Ctrl+C stops it.",
+          "Start uncovered in steady light. Move slowly from left to right until both are covered. Clear the card and repeat the other way."
+        ],
+        "explanation": "The two boards respond differently to light. Give each its own uncovered starting value."
+      },
+      "code": "from gpiozero import MCP3008\nfrom time import sleep\n\nwith MCP3008(0) as left, MCP3008(1) as right:\n    a, b = left.value, right.value\n    print(\"Ready\", a, b)\n    armed = True\n    while True:\n        x, y = abs(left.value - a), abs(right.value - b)\n        if armed and max(x, y) > 0.08:\n            print(\"Tie\" if min(x, y) > 0.08 else \"Left\" if x > y else \"Right\")\n            armed = False\n        if max(x, y) < 0.04:\n            armed = True\n        sleep(0.02)",
+      "codeWalkthrough": [
+        {
+          "section": "Baseline subtraction",
+          "explanation": "Absolute changes catch both rising and falling signals. The first crossing wins until both readings return close to home."
+        },
+        {
+          "section": "Try it together",
+          "explanation": "Start uncovered in steady light. Move slowly from left to right until both are covered. Clear the card and repeat the other way."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "The two boards respond differently to light. Give each its own uncovered starting value.",
+        "software": "The MCP3008 sends a ten-bit number over SPI. gpiozero maps the full input range to 0 through 1. Test both ends of your real sensor’s range.",
+        "connection": "A slow sensor can lose even when covered first. Swap the two positions to uncover bias."
+      },
+      "experimentMode": {
+        "tweak": "Try a 0.05 trigger.",
+        "logic": "Count ties separately.",
+        "creative": "Design a cardboard tunnel for a toy sled."
+      },
+      "troubleshooting": [
+        {
+          "issue": "Only one side wins",
+          "solution": "Print x and y. Give each sensor a threshold halfway to its covered change."
+        },
+        {
+          "issue": "Readings stick to one end",
+          "solution": "Unplug the Pi. Verify chip orientation, both grounds, VREF and the channel number. Check SPI is enabled and CE0 is free."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p32-lantern",
+    "level": 32,
+    "title": "Dusk Lantern",
+    "badgeEarned": "Twilight Keeper",
+    "levelName": "Analog experiments",
+    "skillsLearned": [
+      "Hysteresis",
+      "Adjustable threshold"
+    ],
+    "kit": {
+      "modules": [
+        9,
+        35
+      ],
+      "extras": [
+        "MCP3008 DIP-16",
+        "Paper shade"
+      ],
+      "esp": "On C3 or S3, replace gpiozero with machine.ADC on suitable ADC pins. Check voltage range and attenuation, then scale read_u16() by 65535 and recalibrate."
+    },
+    "content": {
+      "overview": {
+        "description": "Set sunset with a knob. As a shadow falls, watch a lantern made of stars glow in the terminal.",
+        "estimatedTime": "30 mins",
+        "difficulty": 2,
+        "concepts": [
+          "Hysteresis",
+          "Adjustable threshold"
+        ]
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Use only modules confirmed for 3.3 V supply and 0–3.3 V signals here. If the pinout, output type or voltage is uncertain, stop and check the board documentation with an adult."
+        ],
+        "steps": [
+          "Shut down and unplug your Raspberry Pi. Start with a clear breadboard and jumpers. One builder traces the connections while the other checks labels.",
+          "With the Pi shut down and unplugged, place the MCP3008 DIP chip across the breadboard gap. The dot marks pin 1. Count counterclockwise from above.",
+          "Connect Pi physical pin 1 (3.3 V) to the positive rail and pin 6 (GND) to ground. Connect MCP3008 pins 15 and 16 to positive, and pins 9 and 14 to ground.",
+          "Connect MCP3008 CLK (13), DOUT (12), DIN (11) and CS (10) to Pi physical pins 23, 21, 19 and 24 respectively.",
+          "Follow each module’s printed labels. Connect + or VCC to 3.3 V (Pi pin 1) and − or GND to ground (pin 6) using shared rails.",
+          "Use the modules’ analog outputs (S or AO). CH0 to CH3 are MCP3008 pins 1 to 4 in order. Keep every input within the ground and 3.3 V rails.",
+          "Connect the rotation sensor signal to CH0.",
+          "Connect TEMT6000 S to CH1. Keep the sensor out of the monitor glow.",
+          "Check the circuit and power up. Enable SPI in raspi-config and reboot if asked. Save the Python below as winter.py and run python3 winter.py in your Pi’s gpiozero environment. Ctrl+C stops it.",
+          "Turn the dial until the two numbers are close. Shade and uncover the sensor. Take turns making dusk last as long as possible."
+        ],
+        "explanation": "The TEMT6000 detects visible light. The knob provides a second voltage for comparison."
+      },
+      "code": "from gpiozero import MCP3008\nfrom time import sleep\n\nwith MCP3008(0) as dial, MCP3008(1) as sky:\n    lit = False\n    while True:\n        cut, light = dial.value, sky.value\n        if light < cut - 0.015:\n            lit = True\n        elif light > cut + 0.015:\n            lit = False\n        print(f\"{cut:.3f} {light:.3f}\", \" ***** \" if lit else \"   .   \")\n        sleep(0.2)",
+      "codeWalkthrough": [
+        {
+          "section": "Hysteresis",
+          "explanation": "Separate on and off thresholds keep the lantern steady when the reading jitters near dusk."
+        },
+        {
+          "section": "Try it together",
+          "explanation": "Turn the dial until the two numbers are close. Shade and uncover the sensor. Take turns making dusk last as long as possible."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "The TEMT6000 detects visible light. The knob provides a second voltage for comparison.",
+        "software": "The MCP3008 sends a ten-bit number over SPI. gpiozero maps the full input range to 0 through 1. Test both ends of your real sensor’s range.",
+        "connection": "The margin trades sensitivity for stability. Very dark rooms may need a smaller margin."
+      },
+      "experimentMode": {
+        "tweak": "Try 0.005.",
+        "logic": "Require three dark samples.",
+        "creative": "Make a five-stage night sky with stars."
+      },
+      "troubleshooting": [
+        {
+          "issue": "Always on",
+          "solution": "Read both columns. Turn the dial down into the actual span of the light sensor."
+        },
+        {
+          "issue": "Readings stick to one end",
+          "solution": "Unplug the Pi. Verify chip orientation, both grounds, VREF and the channel number. Check SPI is enabled and CE0 is free."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p33-mitten",
+    "level": 33,
+    "title": "Great Mitten Bake-Off",
+    "badgeEarned": "Insulation Inspector",
+    "levelName": "Analog experiments",
+    "skillsLearned": [
+      "Fair tests",
+      "Temperature change"
+    ],
+    "kit": {
+      "modules": [
+        3
+      ],
+      "extras": [
+        "MCP3008 DIP-16",
+        "Two dry mittens",
+        "Timer"
+      ],
+      "esp": "On C3 or S3, replace gpiozero with machine.ADC on suitable ADC pins. Check voltage range and attenuation, then scale read_u16() by 65535 and recalibrate."
+    },
+    "content": {
+      "overview": {
+        "description": "Which mitten keeps a little warmth longest? Use the mystery bead as a relative thermometer.",
+        "estimatedTime": "35 mins",
+        "difficulty": 2,
+        "concepts": [
+          "Fair tests",
+          "Temperature change"
+        ]
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Use only modules confirmed for 3.3 V supply and 0–3.3 V signals here. If the pinout, output type or voltage is uncertain, stop and check the board documentation with an adult."
+        ],
+        "steps": [
+          "Shut down and unplug your Raspberry Pi. Start with a clear breadboard and jumpers. One builder traces the connections while the other checks labels.",
+          "With the Pi shut down and unplugged, place the MCP3008 DIP chip across the breadboard gap. The dot marks pin 1. Count counterclockwise from above.",
+          "Connect Pi physical pin 1 (3.3 V) to the positive rail and pin 6 (GND) to ground. Connect MCP3008 pins 15 and 16 to positive, and pins 9 and 14 to ground.",
+          "Connect MCP3008 CLK (13), DOUT (12), DIN (11) and CS (10) to Pi physical pins 23, 21, 19 and 24 respectively.",
+          "Follow each module’s printed labels. Connect + or VCC to 3.3 V (Pi pin 1) and − or GND to ground (pin 6) using shared rails.",
+          "Use the modules’ analog outputs (S or AO). CH0 to CH3 are MCP3008 pins 1 to 4 in order. Keep every input within the ground and 3.3 V rails.",
+          "Connect the thermistor module signal to CH0. Leave the bead in room air to settle.",
+          "Check the circuit and power up. Enable SPI in raspi-config and reboot if asked. Save the Python below as winter.py and run python3 winter.py in your Pi’s gpiozero environment. Ctrl+C stops it.",
+          "At the prompt, warm the insulated bead between fingers for 15 seconds. Place it inside one mitten, keeping the board outside. Repeat from room temperature with the other."
+        ],
+        "explanation": "The module already provides a changing signal. Its unknown bead constants make a degree scale unreliable."
+      },
+      "code": "from gpiozero import MCP3008\nfrom time import sleep\n\nwith MCP3008(0) as bead:\n    room = sum(bead.value for _ in range(20)) / 20\n    print(\"Warm the bead now\")\n    sleep(15)\n    print(\"Place it inside the mitten\")\n    for seconds in range(0, 61, 5):\n        print(seconds, round(abs(bead.value - room), 4))\n        sleep(5)",
+      "codeWalkthrough": [
+        {
+          "section": "Fair tests",
+          "explanation": "Average twenty samples, then report the distance from that starting point every five seconds."
+        },
+        {
+          "section": "Try it together",
+          "explanation": "At the prompt, warm the insulated bead between fingers for 15 seconds. Place it inside one mitten, keeping the board outside. Repeat from room temperature with the other."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "The module already provides a changing signal. Its unknown bead constants make a degree scale unreliable.",
+        "software": "The MCP3008 sends a ten-bit number over SPI. gpiozero maps the full input range to 0 through 1. Test both ends of your real sensor’s range.",
+        "connection": "Compare runs with similar starting warmth. A larger remaining change suggests slower cooling under these conditions."
+      },
+      "experimentMode": {
+        "tweak": "Run for two minutes.",
+        "logic": "Find the time to halve the first change.",
+        "creative": "Try a paper pocket as a control."
+      },
+      "troubleshooting": [
+        {
+          "issue": "Every number is tiny",
+          "solution": "Check that you used the module’s analog pin. Let it settle first and avoid touching the leads."
+        },
+        {
+          "issue": "Readings stick to one end",
+          "solution": "Unplug the Pi. Verify chip orientation, both grounds, VREF and the channel number. Check SPI is enabled and CE0 is free."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p34-etch",
+    "level": 34,
+    "title": "Joystick Snow Printer",
+    "badgeEarned": "Pixel Cartographer",
+    "levelName": "Analog experiments",
+    "skillsLearned": [
+      "Coordinate mapping",
+      "Dead zone"
+    ],
+    "kit": {
+      "modules": [
+        39
+      ],
+      "extras": [
+        "MCP3008 DIP-16"
+      ],
+      "esp": "On C3 or S3, replace gpiozero with machine.ADC on suitable ADC pins. Check voltage range and attenuation, then scale read_u16() by 65535 and recalibrate."
+    },
+    "content": {
+      "overview": {
+        "description": "Draw a snowy trail with the red stick. Have your partner guess the picture before the grid fills.",
+        "estimatedTime": "30 mins",
+        "difficulty": 3,
+        "concepts": [
+          "Coordinate mapping",
+          "Dead zone"
+        ]
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Use only modules confirmed for 3.3 V supply and 0–3.3 V signals here. If the pinout, output type or voltage is uncertain, stop and check the board documentation with an adult."
+        ],
+        "steps": [
+          "Shut down and unplug your Raspberry Pi. Start with a clear breadboard and jumpers. One builder traces the connections while the other checks labels.",
+          "With the Pi shut down and unplugged, place the MCP3008 DIP chip across the breadboard gap. The dot marks pin 1. Count counterclockwise from above.",
+          "Connect Pi physical pin 1 (3.3 V) to the positive rail and pin 6 (GND) to ground. Connect MCP3008 pins 15 and 16 to positive, and pins 9 and 14 to ground.",
+          "Connect MCP3008 CLK (13), DOUT (12), DIN (11) and CS (10) to Pi physical pins 23, 21, 19 and 24 respectively.",
+          "Follow each module’s printed labels. Connect + or VCC to 3.3 V (Pi pin 1) and − or GND to ground (pin 6) using shared rails.",
+          "Use the modules’ analog outputs (S or AO). CH0 to CH3 are MCP3008 pins 1 to 4 in order. Keep every input within the ground and 3.3 V rails.",
+          "On the red joystick connect X to CH0 and Y to CH1. Leave the push switch disconnected.",
+          "Check the circuit and power up. Enable SPI in raspi-config and reboot if asked. Save the Python below as winter.py and run python3 winter.py in your Pi’s gpiozero environment. Ctrl+C stops it.",
+          "Release the stick at launch. Move toward each corner, then sketch an initial. Restart to erase."
+        ],
+        "explanation": "Two sliding contacts move with the stick. Its push switch is a separate control."
+      },
+      "code": "from gpiozero import MCP3008\nfrom time import sleep\n\ndef step(delta):\n    return 1 if delta > 0.2 else -1 if delta < -0.2 else 0\n\nwith MCP3008(0) as x, MCP3008(1) as y:\n    cx, cy = x.value, y.value\n    paper = [[\".\"] * 17 for _ in range(9)]\n    col, row = 8, 4\n    while True:\n        col = max(0, min(16, col + step(x.value - cx)))\n        row = max(0, min(8, row + step(y.value - cy)))\n        paper[row][col] = \"*\"\n        print(\"\\n\".join(\" \".join(line) for line in paper))\n        sleep(0.2)",
+      "codeWalkthrough": [
+        {
+          "section": "Coordinate mapping",
+          "explanation": "Each axis becomes a step of −1, 0 or 1. Clamping keeps the pen inside the paper."
+        },
+        {
+          "section": "Try it together",
+          "explanation": "Release the stick at launch. Move toward each corner, then sketch an initial. Restart to erase."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "Two sliding contacts move with the stick. Its push switch is a separate control.",
+        "software": "The MCP3008 sends a ten-bit number over SPI. gpiozero maps the full input range to 0 through 1. Test both ends of your real sensor’s range.",
+        "connection": "A small quiet region around the measured center keeps the drawing still when you let go."
+      },
+      "experimentMode": {
+        "tweak": "Change the pen character.",
+        "logic": "Wrap around at each edge.",
+        "creative": "Draw a one-line maze for your partner."
+      },
+      "troubleshooting": [
+        {
+          "issue": "Up draws down",
+          "solution": "Reverse the subtraction for Y. If the axes are swapped, swap the channel numbers."
+        },
+        {
+          "issue": "Readings stick to one end",
+          "solution": "Unplug the Pi. Verify chip orientation, both grounds, VREF and the channel number. Check SPI is enabled and CE0 is free."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p35-mirrors",
+    "level": 35,
+    "title": "Mirror Mitts",
+    "badgeEarned": "Synchronized Skater",
+    "levelName": "Analog experiments",
+    "skillsLearned": [
+      "Four-channel sampling",
+      "Streaks"
+    ],
+    "kit": {
+      "modules": [
+        39,
+        40
+      ],
+      "extras": [
+        "MCP3008 DIP-16"
+      ],
+      "esp": "Pick an S3 with four confirmed free ADC inputs, or keep the MCP3008 on SPI. Recheck all four center values."
+    },
+    "content": {
+      "overview": {
+        "description": "Play a two-stick cooperation game. Hold matching directions for a full second to earn a snowflake.",
+        "estimatedTime": "40 mins",
+        "difficulty": 3,
+        "concepts": [
+          "Four-channel sampling",
+          "Streaks"
+        ]
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Use only modules confirmed for 3.3 V supply and 0–3.3 V signals here. If the pinout, output type or voltage is uncertain, stop and check the board documentation with an adult."
+        ],
+        "steps": [
+          "Shut down and unplug your Raspberry Pi. Start with a clear breadboard and jumpers. One builder traces the connections while the other checks labels.",
+          "With the Pi shut down and unplugged, place the MCP3008 DIP chip across the breadboard gap. The dot marks pin 1. Count counterclockwise from above.",
+          "Connect Pi physical pin 1 (3.3 V) to the positive rail and pin 6 (GND) to ground. Connect MCP3008 pins 15 and 16 to positive, and pins 9 and 14 to ground.",
+          "Connect MCP3008 CLK (13), DOUT (12), DIN (11) and CS (10) to Pi physical pins 23, 21, 19 and 24 respectively.",
+          "Follow each module’s printed labels. Connect + or VCC to 3.3 V (Pi pin 1) and − or GND to ground (pin 6) using shared rails.",
+          "Use the modules’ analog outputs (S or AO). CH0 to CH3 are MCP3008 pins 1 to 4 in order. Keep every input within the ground and 3.3 V rails.",
+          "On the red joystick connect X to CH0 and Y to CH1. Leave the push switch disconnected.",
+          "On the black joystick connect VRx to CH2 and VRy to CH3. Leave SW disconnected.",
+          "Check the circuit and power up. Enable SPI in raspi-config and reboot if asked. Save the Python below as winter.py and run python3 winter.py in your Pi’s gpiozero environment. Ctrl+C stops it.",
+          "Face both sticks the same way. Release at launch, then agree on a corner. Return both to center between scores."
+        ],
+        "explanation": "Each player needs two channels. Different boards can reverse an axis even with the same orientation."
+      },
+      "code": "from gpiozero import MCP3008\nfrom time import monotonic, sleep\n\nwith MCP3008(0) as a, MCP3008(1) as b, MCP3008(2) as c, MCP3008(3) as d:\n    pins = [a, b, c, d]\n    center = [p.value for p in pins]\n    start, score, ready = None, 0, True\n    while True:\n        moves = [round(p.value - base, 2) for p, base in zip(pins, center)]\n        x, y, u, v = moves\n        if max(map(abs, moves)) < 0.12:\n            ready = True\n        if ready and max(abs(x), abs(y)) > 0.25 and max(abs(x-u), abs(y-v)) < 0.15:\n            if start is None:\n                start = monotonic()\n            if monotonic() - start >= 1:\n                score += 1\n                ready = False\n        else:\n            start = None\n        print(moves, \"Snowflakes\", score)\n        sleep(0.1)",
+      "codeWalkthrough": [
+        {
+          "section": "Four-channel sampling",
+          "explanation": "Subtract four rest readings. A timer runs only while both axes match and the leader is away from center."
+        },
+        {
+          "section": "Try it together",
+          "explanation": "Face both sticks the same way. Release at launch, then agree on a corner. Return both to center between scores."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "Each player needs two channels. Different boards can reverse an axis even with the same orientation.",
+        "software": "The MCP3008 sends a ten-bit number over SPI. gpiozero maps the full input range to 0 through 1. Test both ends of your real sensor’s range.",
+        "connection": "Calibrating the middle makes different joysticks cooperate. A tolerance allows small hand movements."
+      },
+      "experimentMode": {
+        "tweak": "Aim for a two-second hold.",
+        "logic": "Make one axis a mirror.",
+        "creative": "Try to score in all four corners in order."
+      },
+      "troubleshooting": [
+        {
+          "issue": "Matching directions disagree",
+          "solution": "Push both right, then up. Negate u or v after unpacking if its sign is reversed."
+        },
+        {
+          "issue": "Readings stick to one end",
+          "solution": "Unplug the Pi. Verify chip orientation, both grounds, VREF and the channel number. Check SPI is enabled and CE0 is free."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p36-mime",
+    "level": 36,
+    "title": "Invisible Orchestra",
+    "badgeEarned": "Hand Conductor",
+    "levelName": "Analog experiments",
+    "skillsLearned": [
+      "Buckets",
+      "Variable tempo"
+    ],
+    "kit": {
+      "modules": [
+        8,
+        35
+      ],
+      "extras": [
+        "MCP3008 DIP-16"
+      ],
+      "esp": "On C3 or S3, replace gpiozero with machine.ADC on suitable ADC pins. Check voltage range and attenuation, then scale read_u16() by 65535 and recalibrate."
+    },
+    "content": {
+      "overview": {
+        "description": "Conduct a paper orchestra. One person sets the tempo and the other cues different sections with a shadow.",
+        "estimatedTime": "30 mins",
+        "difficulty": 3,
+        "concepts": [
+          "Buckets",
+          "Variable tempo"
+        ]
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Use only modules confirmed for 3.3 V supply and 0–3.3 V signals here. If the pinout, output type or voltage is uncertain, stop and check the board documentation with an adult."
+        ],
+        "steps": [
+          "Shut down and unplug your Raspberry Pi. Start with a clear breadboard and jumpers. One builder traces the connections while the other checks labels.",
+          "With the Pi shut down and unplugged, place the MCP3008 DIP chip across the breadboard gap. The dot marks pin 1. Count counterclockwise from above.",
+          "Connect Pi physical pin 1 (3.3 V) to the positive rail and pin 6 (GND) to ground. Connect MCP3008 pins 15 and 16 to positive, and pins 9 and 14 to ground.",
+          "Connect MCP3008 CLK (13), DOUT (12), DIN (11) and CS (10) to Pi physical pins 23, 21, 19 and 24 respectively.",
+          "Follow each module’s printed labels. Connect + or VCC to 3.3 V (Pi pin 1) and − or GND to ground (pin 6) using shared rails.",
+          "Use the modules’ analog outputs (S or AO). CH0 to CH3 are MCP3008 pins 1 to 4 in order. Keep every input within the ground and 3.3 V rails.",
+          "Connect the rotation sensor signal to CH0.",
+          "Connect photoresistor S to CH1.",
+          "Check the circuit and power up. Enable SPI in raspi-config and reboot if asked. Save the Python below as winter.py and run python3 winter.py in your Pi’s gpiozero environment. Ctrl+C stops it.",
+          "Show the cell full room light and then shade it during the first five seconds. Assign each player an instrument and clap when it appears."
+        ],
+        "explanation": "One sensor sets the gap between cues while the other selects a word. The players make the sounds."
+      },
+      "code": "from gpiozero import MCP3008\nfrom time import monotonic, sleep\n\nwith MCP3008(0) as tempo, MCP3008(1) as light:\n    print(\"Sweep your shadow now\")\n    low, high = 1, 0\n    end = monotonic() + 5\n    while monotonic() < end:\n        value = light.value\n        low, high = min(low, value), max(high, value)\n        sleep(0.05)\n    if high - low < 0.02:\n        print(\"Try again with more contrast\")\n    else:\n        while True:\n            fraction = (light.value - low) / (high - low)\n            index = max(0, min(2, int(fraction * 3)))\n            print([\"Drums\", \"Rest\", \"Bells\"][index])\n            sleep(1.1 - tempo.value * 0.8)",
+      "codeWalkthrough": [
+        {
+          "section": "Buckets",
+          "explanation": "Split the observed light span into thirds. Clamp the result so a brighter lamp cannot select a missing instrument."
+        },
+        {
+          "section": "Try it together",
+          "explanation": "Show the cell full room light and then shade it during the first five seconds. Assign each player an instrument and clap when it appears."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "One sensor sets the gap between cues while the other selects a word. The players make the sounds.",
+        "software": "The MCP3008 sends a ten-bit number over SPI. gpiozero maps the full input range to 0 through 1. Test both ends of your real sensor’s range.",
+        "connection": "A live calibration lets the same game work under different lamps, even when shade raises the reading."
+      },
+      "experimentMode": {
+        "tweak": "Rename the instruments.",
+        "logic": "Print a bar number every four beats.",
+        "creative": "Write an eight-beat duet with a rest."
+      },
+      "troubleshooting": [
+        {
+          "issue": "One section never appears",
+          "solution": "Recalibrate slowly at the same distance from the lamp you will use to play."
+        },
+        {
+          "issue": "Readings stick to one end",
+          "solution": "Unplug the Pi. Verify chip orientation, both grounds, VREF and the channel number. Check SPI is enabled and CE0 is free."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p37-echo-art",
+    "level": 37,
+    "title": "Wrapping Paper Sound Lab",
+    "badgeEarned": "Rustle Recorder",
+    "levelName": "Analog experiments",
+    "skillsLearned": [
+      "Peak-to-peak range",
+      "Sampling window"
+    ],
+    "kit": {
+      "modules": [
+        19
+      ],
+      "extras": [
+        "MCP3008 DIP-16",
+        "Scraps of wrapping paper"
+      ],
+      "esp": "On C3 or S3, replace gpiozero with machine.ADC on suitable ADC pins. Check voltage range and attenuation, then scale read_u16() by 65535 and recalibrate."
+    },
+    "content": {
+      "overview": {
+        "description": "Which wrapping makes the biggest rustle? Compare short bursts as bars without saving any audio.",
+        "estimatedTime": "25 mins",
+        "difficulty": 3,
+        "concepts": [
+          "Peak-to-peak range",
+          "Sampling window"
+        ]
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Use only modules confirmed for 3.3 V supply and 0–3.3 V signals here. If the pinout, output type or voltage is uncertain, stop and check the board documentation with an adult."
+        ],
+        "steps": [
+          "Shut down and unplug your Raspberry Pi. Start with a clear breadboard and jumpers. One builder traces the connections while the other checks labels.",
+          "With the Pi shut down and unplugged, place the MCP3008 DIP chip across the breadboard gap. The dot marks pin 1. Count counterclockwise from above.",
+          "Connect Pi physical pin 1 (3.3 V) to the positive rail and pin 6 (GND) to ground. Connect MCP3008 pins 15 and 16 to positive, and pins 9 and 14 to ground.",
+          "Connect MCP3008 CLK (13), DOUT (12), DIN (11) and CS (10) to Pi physical pins 23, 21, 19 and 24 respectively.",
+          "Follow each module’s printed labels. Connect + or VCC to 3.3 V (Pi pin 1) and − or GND to ground (pin 6) using shared rails.",
+          "Use the modules’ analog outputs (S or AO). CH0 to CH3 are MCP3008 pins 1 to 4 in order. Keep every input within the ground and 3.3 V rails.",
+          "Use only a verified 3.3 V analog microphone output on CH0. Skip this build if the board supplies only a digital trigger.",
+          "Check the circuit and power up. Enable SPI in raspi-config and reboot if asked. Save the Python below as winter.py and run python3 winter.py in your Pi’s gpiozero environment. Ctrl+C stops it.",
+          "Watch five quiet bars, then crinkle two papers at the same distance. Compare several tries at ordinary room volume."
+        ],
+        "explanation": "A microphone module may expose a changing analog voltage or only a threshold signal. This experiment needs the former."
+      },
+      "code": "from gpiozero import MCP3008\nfrom time import sleep\n\nwith MCP3008(0) as mic:\n    while True:\n        batch = [mic.value for _ in range(150)]\n        span = max(batch) - min(batch)\n        print(f\"{span:.3f}\", \"#\" * min(50, round(span * 120)))\n        sleep(0.05)",
+      "codeWalkthrough": [
+        {
+          "section": "Peak-to-peak range",
+          "explanation": "The largest sample minus the smallest ignores a steady offset. A cap keeps the bars inside the terminal."
+        },
+        {
+          "section": "Try it together",
+          "explanation": "Watch five quiet bars, then crinkle two papers at the same distance. Compare several tries at ordinary room volume."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "A microphone module may expose a changing analog voltage or only a threshold signal. This experiment needs the former.",
+        "software": "The MCP3008 sends a ten-bit number over SPI. gpiozero maps the full input range to 0 through 1. Test both ends of your real sensor’s range.",
+        "connection": "Window length, gain and sampling speed all change the bar. Treat the result as a comparison, never a decibel meter."
+      },
+      "experimentMode": {
+        "tweak": "Change the bar scale.",
+        "logic": "Remember the highest span.",
+        "creative": "Design the quietest way to wrap a book."
+      },
+      "troubleshooting": [
+        {
+          "issue": "The display shows only zero or full scale",
+          "solution": "Confirm AO and the board specification. A digital comparator cannot reproduce the waveform."
+        },
+        {
+          "issue": "Readings stick to one end",
+          "solution": "Unplug the Pi. Verify chip orientation, both grounds, VREF and the channel number. Check SPI is enabled and CE0 is free."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p38-whiteout",
+    "level": 38,
+    "title": "Whiteout Code Wheel",
+    "badgeEarned": "Cipher Spinner",
+    "levelName": "Analog experiments",
+    "skillsLearned": [
+      "Alphabet indexing",
+      "Rearming"
+    ],
+    "kit": {
+      "modules": [
+        35,
+        39
+      ],
+      "extras": [
+        "MCP3008 DIP-16",
+        "Paper and pencil"
+      ],
+      "esp": "On C3 or S3, replace gpiozero with machine.ADC on suitable ADC pins. Check voltage range and attenuation, then scale read_u16() by 65535 and recalibrate."
+    },
+    "content": {
+      "overview": {
+        "description": "Dial a letter and push the stick to stamp it. Pass a secret winter word across the table.",
+        "estimatedTime": "35 mins",
+        "difficulty": 3,
+        "concepts": [
+          "Alphabet indexing",
+          "Rearming"
+        ]
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Use only modules confirmed for 3.3 V supply and 0–3.3 V signals here. If the pinout, output type or voltage is uncertain, stop and check the board documentation with an adult."
+        ],
+        "steps": [
+          "Shut down and unplug your Raspberry Pi. Start with a clear breadboard and jumpers. One builder traces the connections while the other checks labels.",
+          "With the Pi shut down and unplugged, place the MCP3008 DIP chip across the breadboard gap. The dot marks pin 1. Count counterclockwise from above.",
+          "Connect Pi physical pin 1 (3.3 V) to the positive rail and pin 6 (GND) to ground. Connect MCP3008 pins 15 and 16 to positive, and pins 9 and 14 to ground.",
+          "Connect MCP3008 CLK (13), DOUT (12), DIN (11) and CS (10) to Pi physical pins 23, 21, 19 and 24 respectively.",
+          "Follow each module’s printed labels. Connect + or VCC to 3.3 V (Pi pin 1) and − or GND to ground (pin 6) using shared rails.",
+          "Use the modules’ analog outputs (S or AO). CH0 to CH3 are MCP3008 pins 1 to 4 in order. Keep every input within the ground and 3.3 V rails.",
+          "Connect the rotation sensor signal to CH0.",
+          "Wire the red stick’s X signal to CH1. Leave Y and B open.",
+          "Check the circuit and power up. Enable SPI in raspi-config and reboot if asked. Save the Python below as winter.py and run python3 winter.py in your Pi’s gpiozero environment. Ctrl+C stops it.",
+          "Start with the stick centered. Turn the knob to choose a letter, then push sideways and release. Let your partner spell the next word."
+        ],
+        "explanation": "The knob holds a position while the spring-loaded stick returns to the center."
+      },
+      "code": "from gpiozero import MCP3008\nfrom time import sleep\n\nwith MCP3008(0) as dial, MCP3008(1) as stick:\n    message, center, ready = \"\", stick.value, True\n    while True:\n        letter = \"ABCDEFGHIJKLMNOPQRSTUVWXYZ \"[int(dial.value * 26.99)]\n        delta = abs(stick.value - center)\n        if ready and delta > 0.25:\n            message += letter\n            ready = False\n        if delta < 0.1:\n            ready = True\n        print(message + \"[\" + letter + \"]\")\n        sleep(0.15)",
+      "codeWalkthrough": [
+        {
+          "section": "Alphabet indexing",
+          "explanation": "Map 0 through 1 to 27 positions including a space. Require a return to center before stamping again."
+        },
+        {
+          "section": "Try it together",
+          "explanation": "Start with the stick centered. Turn the knob to choose a letter, then push sideways and release. Let your partner spell the next word."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "The knob holds a position while the spring-loaded stick returns to the center.",
+        "software": "The MCP3008 sends a ten-bit number over SPI. gpiozero maps the full input range to 0 through 1. Test both ends of your real sensor’s range.",
+        "connection": "One input proposes an action and another confirms it. A slightly shaky hand can still type a word."
+      },
+      "experimentMode": {
+        "tweak": "Replace letters with six icons.",
+        "logic": "Use one direction for backspace.",
+        "creative": "Trade a coded treasure clue."
+      },
+      "troubleshooting": [
+        {
+          "issue": "The first letter repeats",
+          "solution": "Release the stick before starting and watch the resting value. Widen the center band if it drifts."
+        },
+        {
+          "issue": "Readings stick to one end",
+          "solution": "Unplug the Pi. Verify chip orientation, both grounds, VREF and the channel number. Check SPI is enabled and CE0 is free."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p39-eclipse",
+    "level": 39,
+    "title": "Paper Eclipse",
+    "badgeEarned": "Eclipse Analyst",
+    "levelName": "Analog experiments",
+    "skillsLearned": [
+      "Two-point calibration",
+      "Relative transmission"
+    ],
+    "kit": {
+      "modules": [
+        8,
+        9
+      ],
+      "extras": [
+        "MCP3008 DIP-16",
+        "Translucent papers",
+        "Desk light"
+      ],
+      "esp": "On C3 or S3, replace gpiozero with machine.ADC on suitable ADC pins. Check voltage range and attenuation, then scale read_u16() by 65535 and recalibrate."
+    },
+    "content": {
+      "overview": {
+        "description": "Which paper lets the most light through? Make a tiny observatory with two different light sensors.",
+        "estimatedTime": "30 mins",
+        "difficulty": 3,
+        "concepts": [
+          "Two-point calibration",
+          "Relative transmission"
+        ]
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Use only modules confirmed for 3.3 V supply and 0–3.3 V signals here. If the pinout, output type or voltage is uncertain, stop and check the board documentation with an adult."
+        ],
+        "steps": [
+          "Shut down and unplug your Raspberry Pi. Start with a clear breadboard and jumpers. One builder traces the connections while the other checks labels.",
+          "With the Pi shut down and unplugged, place the MCP3008 DIP chip across the breadboard gap. The dot marks pin 1. Count counterclockwise from above.",
+          "Connect Pi physical pin 1 (3.3 V) to the positive rail and pin 6 (GND) to ground. Connect MCP3008 pins 15 and 16 to positive, and pins 9 and 14 to ground.",
+          "Connect MCP3008 CLK (13), DOUT (12), DIN (11) and CS (10) to Pi physical pins 23, 21, 19 and 24 respectively.",
+          "Follow each module’s printed labels. Connect + or VCC to 3.3 V (Pi pin 1) and − or GND to ground (pin 6) using shared rails.",
+          "Use the modules’ analog outputs (S or AO). CH0 to CH3 are MCP3008 pins 1 to 4 in order. Keep every input within the ground and 3.3 V rails.",
+          "Connect the photoresistor signal to CH0 and TEMT6000 signal to CH1. Face them the same way, a finger width apart.",
+          "Check the circuit and power up. Enable SPI in raspi-config and reboot if asked. Save the Python below as winter.py and run python3 winter.py in your Pi’s gpiozero environment. Ctrl+C stops it.",
+          "Start with both uncovered. At COVER, block both with opaque card. At TEST, swap in a sheet of paper. Compare two layers with one."
+        ],
+        "explanation": "The light-dependent resistor and phototransistor can have different response curves."
+      },
+      "code": "from gpiozero import MCP3008\nfrom time import sleep\n\ndef scale(value, dark, bright):\n    if abs(bright - dark) < 0.02:\n        return \"weak signal\"\n    return str(round(100 * (value - dark) / (bright - dark))) + \"%\"\n\nwith MCP3008(0) as left, MCP3008(1) as right:\n    bright = left.value, right.value\n    print(\"COVER for five seconds\")\n    sleep(5)\n    dark = left.value, right.value\n    print(\"TEST\")\n    while True:\n        print(scale(left.value, dark[0], bright[0]),\n              scale(right.value, dark[1], bright[1]))\n        sleep(0.5)",
+      "codeWalkthrough": [
+        {
+          "section": "Two-point calibration",
+          "explanation": "Assign the covered reading zero and uncovered reading one hundred. Skip tiny spans to avoid dividing by almost zero."
+        },
+        {
+          "section": "Try it together",
+          "explanation": "Start with both uncovered. At COVER, block both with opaque card. At TEST, swap in a sheet of paper. Compare two layers with one."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "The light-dependent resistor and phototransistor can have different response curves.",
+        "software": "The MCP3008 sends a ten-bit number over SPI. gpiozero maps the full input range to 0 through 1. Test both ends of your real sensor’s range.",
+        "connection": "These percentages describe sensor response. A nonlinear sensor may disagree with the other even in identical light."
+      },
+      "experimentMode": {
+        "tweak": "Compare colored tissue.",
+        "logic": "Average five estimates.",
+        "creative": "Create three layers that make roughly equal steps."
+      },
+      "troubleshooting": [
+        {
+          "issue": "Values pass 100%",
+          "solution": "Keep the light fixed and avoid casting a shadow during the first reading."
+        },
+        {
+          "issue": "Readings stick to one end",
+          "solution": "Unplug the Pi. Verify chip orientation, both grounds, VREF and the channel number. Check SPI is enabled and CE0 is free."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p40-drift",
+    "level": 40,
+    "title": "Snowdrift Landing",
+    "badgeEarned": "Drift Pilot",
+    "levelName": "Analog experiments",
+    "skillsLearned": [
+      "Velocity",
+      "Friction"
+    ],
+    "kit": {
+      "modules": [
+        40,
+        35
+      ],
+      "extras": [
+        "MCP3008 DIP-16"
+      ],
+      "esp": "On C3 or S3, replace gpiozero with machine.ADC on suitable ADC pins. Check voltage range and attenuation, then scale read_u16() by 65535 and recalibrate."
+    },
+    "content": {
+      "overview": {
+        "description": "One player moves the landing pad with a dial. The pilot has to brake a drifting sled using the black stick.",
+        "estimatedTime": "35 mins",
+        "difficulty": 3,
+        "concepts": [
+          "Velocity",
+          "Friction"
+        ]
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Use only modules confirmed for 3.3 V supply and 0–3.3 V signals here. If the pinout, output type or voltage is uncertain, stop and check the board documentation with an adult."
+        ],
+        "steps": [
+          "Shut down and unplug your Raspberry Pi. Start with a clear breadboard and jumpers. One builder traces the connections while the other checks labels.",
+          "With the Pi shut down and unplugged, place the MCP3008 DIP chip across the breadboard gap. The dot marks pin 1. Count counterclockwise from above.",
+          "Connect Pi physical pin 1 (3.3 V) to the positive rail and pin 6 (GND) to ground. Connect MCP3008 pins 15 and 16 to positive, and pins 9 and 14 to ground.",
+          "Connect MCP3008 CLK (13), DOUT (12), DIN (11) and CS (10) to Pi physical pins 23, 21, 19 and 24 respectively.",
+          "Follow each module’s printed labels. Connect + or VCC to 3.3 V (Pi pin 1) and − or GND to ground (pin 6) using shared rails.",
+          "Use the modules’ analog outputs (S or AO). CH0 to CH3 are MCP3008 pins 1 to 4 in order. Keep every input within the ground and 3.3 V rails.",
+          "Connect the rotation sensor signal to CH0.",
+          "Connect black joystick VRx to CH1, leaving VRy and SW open.",
+          "Check the circuit and power up. Enable SPI in raspi-config and reboot if asked. Save the Python below as winter.py and run python3 winter.py in your Pi’s gpiozero environment. Ctrl+C stops it.",
+          "Center the stick before starting. Aim for the plus sign. A star means the sled is lined up and slow enough. Hold for ten frames."
+        ],
+        "explanation": "The dial selects a fixed location. The stick controls acceleration, so releasing it still leaves some motion."
+      },
+      "code": "from gpiozero import MCP3008\nfrom time import sleep\n\nwith MCP3008(0) as pad, MCP3008(1) as stick:\n    middle, x, speed, streak = stick.value, 15, 0, 0\n    while streak < 10:\n        target = round(30 * pad.value)\n        speed = 0.84 * speed + (stick.value - middle)\n        x = max(0, min(30, x + speed))\n        close = abs(round(x) - target) <= 1 and abs(speed) < 0.3\n        streak = streak + 1 if close else 0\n        track = [\".\"] * 31\n        track[target] = \"+\"\n        track[round(x)] = \"*\" if close else \"o\"\n        print(\"\".join(track), streak)\n        sleep(0.12)\n    print(\"Safe landing!\")",
+      "codeWalkthrough": [
+        {
+          "section": "Velocity",
+          "explanation": "Keep 84 percent of the previous velocity at every step. Only ten consecutive steady frames count as a landing."
+        },
+        {
+          "section": "Try it together",
+          "explanation": "Center the stick before starting. Aim for the plus sign. A star means the sled is lined up and slow enough. Hold for ten frames."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "The dial selects a fixed location. The stick controls acceleration, so releasing it still leaves some motion.",
+        "software": "The MCP3008 sends a ten-bit number over SPI. gpiozero maps the full input range to 0 through 1. Test both ends of your real sensor’s range.",
+        "connection": "Less friction means longer stopping distances. Give the pilot a chance by holding the pad still at first."
+      },
+      "experimentMode": {
+        "tweak": "Try 0.92 for slick ice.",
+        "logic": "Bounce at the ends.",
+        "creative": "Draw a landing chart for three ice conditions."
+      },
+      "troubleshooting": [
+        {
+          "issue": "The sled steers backwards",
+          "solution": "Reverse the subtraction inside the speed calculation."
+        },
+        {
+          "issue": "Readings stick to one end",
+          "solution": "Unplug the Pi. Verify chip orientation, both grounds, VREF and the channel number. Check SPI is enabled and CE0 is free."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p41-tickets",
+    "level": 41,
+    "title": "Snowline Ticket Punch",
+    "badgeEarned": "Ticket Tally",
+    "levelName": "Timing and detection",
+    "skillsLearned": [
+      "Edge detection",
+      "Reference state"
+    ],
+    "kit": {
+      "modules": [
+        14
+      ],
+      "extras": [
+        "Thin opaque card"
+      ],
+      "esp": "C3 or S3 can compare machine.Pin readings with the empty slot. Match the pull resistor to the output type."
+    },
+    "content": {
+      "overview": {
+        "description": "Build a ticket counter for a cardboard railway. One slow pass through the slot should count exactly once.",
+        "estimatedTime": "20 mins",
+        "difficulty": 2,
+        "concepts": [
+          "Edge detection",
+          "Reference state"
+        ]
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Use only modules confirmed for 3.3 V supply and 0–3.3 V signals here. If the pinout, output type or voltage is uncertain, stop and check the board documentation with an adult."
+        ],
+        "steps": [
+          "Shut down and unplug your Raspberry Pi. Start with a clear breadboard and jumpers. One builder traces the connections while the other checks labels.",
+          "Follow each module’s printed labels. Connect + or VCC to 3.3 V (Pi pin 1) and − or GND to ground (pin 6) using shared rails.",
+          "Connect the module’s verified digital output to BCM17 (physical pin 11).",
+          "Check the circuit and power up. Save the Python below as winter.py and run python3 winter.py in your Pi’s gpiozero environment. Ctrl+C stops it.",
+          "Start with a clear slot. Slide one thin ticket through and pause halfway. Check the total stays still until the next ticket."
+        ],
+        "explanation": "A paper ticket interrupts the light path across the slot. Thin translucent paper may let infrared through."
+      },
+      "code": "from gpiozero import DigitalInputDevice\nfrom time import sleep\n\nwith DigitalInputDevice(17, pull_up=True) as gate:\n    clear, total, inside = gate.value, 0, False\n    print(\"Tickets\", total)\n    while True:\n        blocked = gate.value != clear\n        if blocked and not inside:\n            total += 1\n            print(\"Tickets\", total)\n        inside = blocked\n        sleep(0.02)",
+      "codeWalkthrough": [
+        {
+          "section": "Edge detection",
+          "explanation": "Remember whether the last reading was blocked. Only the transition into the slot counts."
+        },
+        {
+          "section": "Try it together",
+          "explanation": "Start with a clear slot. Slide one thin ticket through and pause halfway. Check the total stays still until the next ticket."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "A paper ticket interrupts the light path across the slot. Thin translucent paper may let infrared through.",
+        "software": "The Pi checks the input at intervals. It can miss events shorter than a sample interval. Linux timing also varies slightly between checks.",
+        "connection": "Comparing with an empty slot works even if a different board reverses the output."
+      },
+      "experimentMode": {
+        "tweak": "Print a welcome every third ticket.",
+        "logic": "Add a 0.2-second cooldown.",
+        "creative": "Make a comb ticket with teeth worth one point each."
+      },
+      "troubleshooting": [
+        {
+          "issue": "A ticket counts on removal",
+          "solution": "Clear the slot and restart so the first reading means empty."
+        },
+        {
+          "issue": "There is no response",
+          "solution": "Stop and unplug. Match BCM numbers to physical pins using GPIO Pinout. Check the shared ground and the signal label before retrying."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p42-tape",
+    "level": 42,
+    "title": "Striped Story Reader",
+    "badgeEarned": "Pattern Reader",
+    "levelName": "Timing and detection",
+    "skillsLearned": [
+      "Pulse width",
+      "Binary symbols"
+    ],
+    "kit": {
+      "modules": [
+        17
+      ],
+      "extras": [
+        "White card",
+        "Matte black tape"
+      ],
+      "esp": "C3 or S3 can time a digital input using ticks_ms and ticks_diff."
+    },
+    "content": {
+      "overview": {
+        "description": "Turn short and long stripes into a story. Send dot and dash clues on a strip of card.",
+        "estimatedTime": "25 mins",
+        "difficulty": 3,
+        "concepts": [
+          "Pulse width",
+          "Binary symbols"
+        ]
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Use only modules confirmed for 3.3 V supply and 0–3.3 V signals here. If the pinout, output type or voltage is uncertain, stop and check the board documentation with an adult."
+        ],
+        "steps": [
+          "Shut down and unplug your Raspberry Pi. Start with a clear breadboard and jumpers. One builder traces the connections while the other checks labels.",
+          "Follow each module’s printed labels. Connect + or VCC to 3.3 V (Pi pin 1) and − or GND to ground (pin 6) using shared rails.",
+          "Connect the module’s verified digital output to BCM17 (physical pin 11).",
+          "Mount the line sensor just above white card. Put narrow and triple-width tape bands across the strip, leaving gaps.",
+          "Check the circuit and power up. Save the Python below as winter.py and run python3 winter.py in your Pi’s gpiozero environment. Ctrl+C stops it.",
+          "Start over white. Pull steadily so narrow bands pass in about 0.2 seconds and wide ones take about 0.6. Try dot dash dot."
+        ],
+        "explanation": "The board compares reflected infrared with a threshold. Visible black ink can still reflect infrared."
+      },
+      "code": "from gpiozero import DigitalInputDevice\nfrom time import monotonic, sleep\n\nwith DigitalInputDevice(17, pull_up=True) as eye:\n    white, start, word = eye.value, None, \"\"\n    print(\"Ready for stripes\")\n    while True:\n        stripe = eye.value != white\n        if stripe and start is None:\n            start = monotonic()\n        if not stripe and start is not None:\n            width = monotonic() - start\n            word += \".\" if width < 0.4 else \"-\"\n            print(word, round(width, 2))\n            start = None\n        sleep(0.01)",
+      "codeWalkthrough": [
+        {
+          "section": "Pulse width",
+          "explanation": "Time each excursion from white. Classify it on return so the last stripe needs a white tail."
+        },
+        {
+          "section": "Try it together",
+          "explanation": "Start over white. Pull steadily so narrow bands pass in about 0.2 seconds and wide ones take about 0.6. Try dot dash dot."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "The board compares reflected infrared with a threshold. Visible black ink can still reflect infrared.",
+        "software": "The Pi checks the input at intervals. It can miss events shorter than a sample interval. Linux timing also varies slightly between checks.",
+        "connection": "The Pi measures time, so speed can change the message even on the same card."
+      },
+      "experimentMode": {
+        "tweak": "Tune the 0.4 split.",
+        "logic": "Separate letters after a long gap.",
+        "creative": "Invent four symbols and send a secret snack order."
+      },
+      "troubleshooting": [
+        {
+          "issue": "No symbols appear",
+          "solution": "Check for a digital output change between the two materials. Try a fixed smaller gap or different tape."
+        },
+        {
+          "issue": "There is no response",
+          "solution": "Stop and unplug. Match BCM numbers to physical pins using GPIO Pinout. Check the shared ground and the signal label before retrying."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p43-sled",
+    "level": 43,
+    "title": "Sled Run Stopwatch",
+    "badgeEarned": "Slope Official",
+    "levelName": "Timing and detection",
+    "skillsLearned": [
+      "State machine",
+      "Elapsed time"
+    ],
+    "kit": {
+      "modules": [
+        14,
+        36
+      ],
+      "extras": [
+        "Cardboard ramp",
+        "Toy sled",
+        "Paper flag"
+      ],
+      "esp": "Both ESP families can use two verified digital inputs and ticks_diff. Confirm the obstacle module’s voltage first."
+    },
+    "content": {
+      "overview": {
+        "description": "Time a toy sled from a slotted start gate to a reflective finish line. Compare different runners.",
+        "estimatedTime": "40 mins",
+        "difficulty": 4,
+        "concepts": [
+          "State machine",
+          "Elapsed time"
+        ]
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "Use only modules confirmed for 3.3 V supply and 0–3.3 V signals here. If the pinout, output type or voltage is uncertain, stop and check the board documentation with an adult."
+        ],
+        "steps": [
+          "Shut down and unplug your Raspberry Pi. Start with a clear breadboard and jumpers. One builder traces the connections while the other checks labels.",
+          "Follow each module’s printed labels. Connect + or VCC to 3.3 V (Pi pin 1) and − or GND to ground (pin 6) using shared rails.",
+          "Connect the slot output to BCM17 (pin 11) and the obstacle board’s digital OUT to BCM27 (pin 13). Use only verified 3.3 V digital boards.",
+          "Fit a thin upright flag to the sled that passes through the start slot without touching it. Point the finish sensor across the track at a pale side panel on the sled.",
+          "Check the circuit and power up. Save the Python below as winter.py and run python3 winter.py in your Pi’s gpiozero environment. Ctrl+C stops it.",
+          "Start with both gates clear. Send the sled slowly past both, remove it, then try another run. Restart if a run stalls."
+        ],
+        "explanation": "The first gate notices a blocked slot. The second sees light bounce back from the sled."
+      },
+      "code": "from gpiozero import DigitalInputDevice\nfrom time import monotonic, sleep\n\nwith DigitalInputDevice(17, pull_up=True) as a, DigitalInputDevice(27, pull_up=True) as b:\n    clear_a, clear_b = a.value, b.value\n    start, ready = None, True\n    print(\"Track open\")\n    while True:\n        first, last = a.value != clear_a, b.value != clear_b\n        if not first and not last and start is None:\n            ready = True\n        if ready and first and not last:\n            start, ready = monotonic(), False\n        if start is not None and last:\n            print(round(monotonic() - start, 3), \"seconds\")\n            start = None\n        sleep(0.005)",
+      "codeWalkthrough": [
+        {
+          "section": "State machine",
+          "explanation": "Store a timestamp at the first gate, then ignore it until the second gate finishes the run. Both must clear before rearming."
+        },
+        {
+          "section": "Try it together",
+          "explanation": "Start with both gates clear. Send the sled slowly past both, remove it, then try another run. Restart if a run stalls."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "The first gate notices a blocked slot. The second sees light bounce back from the sled.",
+        "software": "The Pi checks the input at intervals. It can miss events shorter than a sample interval. Linux timing also varies slightly between checks.",
+        "connection": "A reflective sensor may trigger earlier on bright paper. Keep the same side panel when comparing runners."
+      },
+      "experimentMode": {
+        "tweak": "Print hundredths instead.",
+        "logic": "Add a five-second timeout.",
+        "creative": "Compare folded paper and cardboard over five runs."
+      },
+      "troubleshooting": [
+        {
+          "issue": "No finish time",
+          "solution": "Test each gate by hand. Widen the flag and use a pale panel at a repeatable distance."
+        },
+        {
+          "issue": "There is no response",
+          "solution": "Stop and unplug. Match BCM numbers to physical pins using GPIO Pinout. Check the shared ground and the signal label before retrying."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p44-dock",
+    "level": 44,
+    "title": "Moon Lander Dock",
+    "badgeEarned": "Lunar Navigator",
+    "levelName": "Timing and detection",
+    "skillsLearned": [
+      "Distance bands",
+      "Consecutive samples"
+    ],
+    "kit": {
+      "modules": [
+        33
+      ],
+      "extras": [
+        "330 Ω and 470 Ω resistors",
+        "Cardboard box",
+        "Ruler"
+      ],
+      "esp": "C3 or S3 needs its own timed pulse code with a timeout. Keep the ECHO divider and shared ground."
+    },
+    "content": {
+      "overview": {
+        "description": "Guide a cardboard lander into a hidden docking zone. The pilot moves the box and the navigator reads the clues.",
+        "estimatedTime": "30 mins",
+        "difficulty": 3,
+        "concepts": [
+          "Distance bands",
+          "Consecutive samples"
+        ]
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "The HC-SR04 ECHO is 5 V. Never connect it directly to a Pi or ESP32 pin. Build the divider first."
+        ],
+        "steps": [
+          "Shut down and unplug your Raspberry Pi. Start with a clear breadboard and jumpers. One builder traces the connections while the other checks labels.",
+          "Connect HC-SR04 VCC to physical pin 2 (5 V), GND to pin 6 and TRIG to BCM24 (pin 18).",
+          "Wire ECHO through 330 Ω to a junction. Connect that junction through 470 Ω to ground. Only the junction goes to BCM25 (pin 22). Have an adult check both resistor values and the ground before power-up.",
+          "Face the two transducers toward a large flat side of the box. Mark 20 cm on the table for checking.",
+          "Check the circuit and power up. Save the Python below as winter.py and run python3 winter.py in your Pi’s gpiozero environment. Ctrl+C stops it.",
+          "Start 40 cm away. Move slowly until the box stays between 18 and 22 cm for five samples."
+        ],
+        "explanation": "The echo pulse changes length with travel time. The resistor pair reduces the echo voltage for the Pi."
+      },
+      "code": "from gpiozero import DistanceSensor\nfrom time import sleep\n\nwith DistanceSensor(echo=25, trigger=24, max_distance=3) as ranger:\n    count = 0\n    while count < 5:\n        cm = ranger.distance * 100\n        count = count + 1 if 18 <= cm <= 22 else 0\n        hint = \"Back up\" if cm < 18 else \"Closer\" if cm > 22 else \"Hold\"\n        print(hint, count)\n        sleep(0.3)\n    print(\"Docked!\")",
+      "codeWalkthrough": [
+        {
+          "section": "Distance bands",
+          "explanation": "Convert metres to centimetres, then reset the streak after any reading outside the window."
+        },
+        {
+          "section": "Try it together",
+          "explanation": "Start 40 cm away. Move slowly until the box stays between 18 and 22 cm for five samples."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "The echo pulse changes length with travel time. The resistor pair reduces the echo voltage for the Pi.",
+        "software": "The Pi checks the input at intervals. It can miss events shorter than a sample interval. Linux timing also varies slightly between checks.",
+        "connection": "The driver smooths readings. A quick motion can leave the clues one step behind the pilot."
+      },
+      "experimentMode": {
+        "tweak": "Narrow the window.",
+        "logic": "Choose a random dock for each round.",
+        "creative": "Build a cardboard moon base with three landing bays."
+      },
+      "troubleshooting": [
+        {
+          "issue": "Always says Closer",
+          "solution": "Check the divider with power disconnected. Aim straight at a larger flat object."
+        },
+        {
+          "issue": "There is no response",
+          "solution": "Stop and unplug. Match BCM numbers to physical pins using GPIO Pinout. Check the shared ground and the signal label before retrying."
+        }
+      ]
+    }
+  },
+  {
+    "id": "p45-snow-depth",
+    "level": 45,
+    "title": "Snowfall in a Box",
+    "badgeEarned": "Snow Surveyor",
+    "levelName": "Timing and detection",
+    "skillsLearned": [
+      "Median filtering",
+      "Relative height"
+    ],
+    "kit": {
+      "modules": [
+        33
+      ],
+      "extras": [
+        "330 Ω and 470 Ω resistors",
+        "Shoebox",
+        "Flat cardboard",
+        "Dry paper",
+        "Ruler"
+      ],
+      "esp": "Use timed echo pulses with a timeout and the same divider on C3 or S3. Sort seven valid gaps and take index 3."
+    },
+    "content": {
+      "overview": {
+        "description": "Measure a pretend snowstorm. Hide layers of paper under a flat lid and estimate the rise without looking.",
+        "estimatedTime": "35 mins",
+        "difficulty": 3,
+        "concepts": [
+          "Median filtering",
+          "Relative height"
+        ]
+      },
+      "hardwareSetup": {
+        "warnings": [
+          "The HC-SR04 ECHO is 5 V. Never connect it directly to a Pi or ESP32 pin. Build the divider first."
+        ],
+        "steps": [
+          "Shut down and unplug your Raspberry Pi. Start with a clear breadboard and jumpers. One builder traces the connections while the other checks labels.",
+          "Connect HC-SR04 VCC to physical pin 2 (5 V), GND to pin 6 and TRIG to BCM24 (pin 18).",
+          "Wire ECHO through 330 Ω to a junction. Connect that junction through 470 Ω to ground. Only the junction goes to BCM25 (pin 22). Have an adult check both resistor values and the ground before power-up.",
+          "Secure the sensor above a wide open box. Keep it centered and parallel to a flat card on the bottom, about 35 cm away. Leave at least 10 cm of clearance as you add layers.",
+          "Check the circuit and power up. Save the Python below as winter.py and run python3 winter.py in your Pi’s gpiozero environment. Ctrl+C stops it.",
+          "Start empty. After the first result, add dry paper under the card and move hands away. Wait for stable readings and compare with a ruler."
+        ],
+        "explanation": "The flat card reflects sound more consistently than loose paper. The sensor measures the gap above it."
+      },
+      "code": "from gpiozero import DistanceSensor\nfrom statistics import median\nfrom time import sleep\n\ndef gap(sensor):\n    samples = []\n    for _ in range(7):\n        samples.append(sensor.distance * 100)\n        sleep(0.15)\n    return median(samples)\n\nwith DistanceSensor(echo=25, trigger=24, max_distance=3) as ranger:\n    empty = gap(ranger)\n    print(\"Starting gap\", round(empty, 1))\n    while True:\n        print(\"Rise in cm\", round(empty - gap(ranger), 1))",
+      "codeWalkthrough": [
+        {
+          "section": "Median filtering",
+          "explanation": "Sort seven measurements and use the middle one. Subtract the new gap from the initial gap."
+        },
+        {
+          "section": "Try it together",
+          "explanation": "Start empty. After the first result, add dry paper under the card and move hands away. Wait for stable readings and compare with a ruler."
+        }
+      ],
+      "conceptDeepDive": {
+        "hardware": "The flat card reflects sound more consistently than loose paper. The sensor measures the gap above it.",
+        "software": "The Pi checks the input at intervals. It can miss events shorter than a sample interval. Linux timing also varies slightly between checks.",
+        "connection": "A median resists a few stray echoes. A tilted surface or shifting mount can bias every sample."
+      },
+      "experimentMode": {
+        "tweak": "Change seven to three.",
+        "logic": "Track the highest layer.",
+        "creative": "Invent a tiny mountain forecast from the last three readings."
+      },
+      "troubleshooting": [
+        {
+          "issue": "The result goes negative",
+          "solution": "Check that the mount stayed fixed and the card lies flat. Restart with an empty box."
+        },
+        {
+          "issue": "There is no response",
+          "solution": "Stop and unplug. Match BCM numbers to physical pins using GPIO Pinout. Check the shared ground and the signal label before retrying."
+        }
+      ]
+    }
   }
 ]

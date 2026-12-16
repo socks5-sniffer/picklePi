@@ -9,6 +9,7 @@ import Sidebar from "./components/Sidebar";
 import LabNotebookModal from "./components/LabNotebookModal";
 import LandingView from "./components/LandingView";
 
+const WinterView = lazy(() => import("./components/WinterView"));
 const ProjectView = lazy(() => import("./components/ProjectView"));
 const ProgressTracker = lazy(() => import("./components/ProgressTracker"));
 const LabNotebookView = lazy(() => import("./components/LabNotebookView"));
@@ -159,6 +160,9 @@ export default function App() {
                   onSelectProject={openProject}
                   onNavigate={navigate}
                 />
+              )}
+              {activeTab === "winter" && (
+                <WinterView onSelectProject={openProject} progress={progress} />
               )}
               {activeTab === "curriculum" && (
                 <ProjectView

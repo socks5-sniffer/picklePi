@@ -92,6 +92,7 @@ def run_worker(name: str, snippet: str) -> None:
     from gpiozero import Device
     from gpiozero.pins.mock import MockFactory, MockPWMPin
 
+    level = int(name.split("-")[0][1:])
     factory = MockFactory(pin_class=MockPWMPin)
     Device.pin_factory = factory
     clock = 0.0
@@ -104,6 +105,10 @@ def run_worker(name: str, snippet: str) -> None:
             nonlocal clock, ticks, vibration_callback_calls
             clock += seconds
             ticks += 1
+            if level in (16, 41, 42, 43) and ticks in (2, 7):
+                factory.pin(17).drive_low() if ticks == 2 else factory.pin(17).drive_high()
+            if level == 43 and ticks == 10:
+                factory.pin(27).drive_low()
             if name == "p13-code" and ticks in (20, 25, 45):
                 # After calibration: first event, bounce inside cooldown, then
                 # a fresh event after cooldown. Exercise the registered callback.
@@ -123,7 +128,7 @@ def run_worker(name: str, snippet: str) -> None:
             limits = {"p1-code": 2, "p6-code": 2, "p9-code": 2,
                       "p10-code": 6, "p11-code": 44, "p12-code": 22,
                       "p13-code": 50, "p14-pressure-pad": 3, "p15-thermistor": 3}
-            if ticks >= limits.get(name, 1000):
+            if ticks >= limits.get(name, 4 if 26 <= level <= 30 else 1000):
                 raise KeyboardInterrupt
 
         def monotonic(self) -> float:
@@ -152,7 +157,7 @@ def run_worker(name: str, snippet: str) -> None:
     controlled = controlled.replace("import time", "time = __test_time")
     controlled = controlled.replace("from signal import pause", "pause = __test_pause")
 
-    if name == "p6-code":
+    if name == "p6-code" or level == 27:
         board = types.ModuleType("board")
         board.SCL, board.SDA = object(), object()
         busio = types.ModuleType("busio")
@@ -168,6 +173,10 @@ def run_worker(name: str, snippet: str) -> None:
                 return 0.0, 0.0, 9.81
         adxl.ADXL345 = FakeADXL345
         sys.modules.update({"board": board, "busio": busio, "adafruit_adxl34x": adxl})
+
+    if 26 <= level <= 30:
+        import display_mocks
+        controlled = display_mocks.install(name, controlled)
 
     if name == "p13-code":
         smbus2 = types.ModuleType("smbus2")
@@ -186,6 +195,39 @@ def run_worker(name: str, snippet: str) -> None:
         sensor.parent.mkdir()
         sensor.write_text("aa bb cc : crc=00 YES\naa bb cc t=31000\n", encoding="ascii")
         controlled = controlled.replace("'/sys/bus/w1/devices/'", "'./'")
+
+    if 31 <= level <= 40:
+        class Analog:
+            def __init__(self, channel):
+                assert channel in range(4)
+                self.channel = channel
+            def __enter__(self):
+                return self
+            def __exit__(self, *_):
+                pass
+            @property
+            def value(self):
+                if level == 35:
+                    return 0.9 if ticks >= 1 else 0.5
+                if level == 31:
+                    return 0.1 if self.channel == 0 and ticks >= 2 else 0.5
+                return (0.2, 0.5, 0.8)[ticks % 3]
+        scope["__analog"] = Analog
+        controlled = controlled.replace("MCP3008(", "__analog(")
+
+    if level in (44, 45):
+        class Ranger:
+            def __init__(self, echo, trigger, max_distance):
+                assert (echo, trigger, max_distance) == (25, 24, 3)
+            def __enter__(self):
+                return self
+            def __exit__(self, *_):
+                pass
+            @property
+            def distance(self):
+                return 0.35 if ticks < 7 else 0.2
+        scope["__ranger"] = Ranger
+        controlled = controlled.replace("DistanceSensor(", "__ranger(")
 
     if name == "p9-code":
         # Mock pins cannot synthesize HC-SR04 echo pulse timing; substitute
@@ -233,10 +275,16 @@ def run_worker(name: str, snippet: str) -> None:
             # Some lessons run indefinitely by design; the bounded clock ends them.
             pass
     transcript = output.getvalue()
+    if 26 <= level <= 30:
+        display_mocks.verify(name)
     if name == "p14-pressure-pad":
         assert transcript.splitlines() == ["0.000  Released", "0.500  Pressed", "1.000  Pressed"]
     if name == "p15-thermistor":
         assert transcript.splitlines() == ["Check divider wiring", "25.0 °C", "Check divider wiring"]
+    expected = {16: "Missed by", 31: "Left", 35: "Snowflakes 1", 41: "Tickets 1",
+                42: ".", 43: "seconds", 44: "Docked!", 45: "Rise in cm 15.0"}
+    if level in expected:
+        assert expected[level] in transcript, transcript[:300]
     assert transcript, f"{name} produced no output"
     if name == "p11-code":
         assert input_count == 3

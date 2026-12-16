@@ -1,6 +1,6 @@
 # Curriculum Overview 🎓
 
-picklePi ships with a structured **15-level curriculum**. Each level introduces new hardware components and Python concepts, building seamlessly on everything taught before it. Think of it like a video game — Level 1 teaches you the controls, and by Level 13 you're building real physical security systems.
+picklePi has **45 guided projects**. Choose any starting point. Levels 16–45 make up the Winter workshop, with six build nights and a photo index of the parts. There are also 35 open-ended challenges in Remix cards.
 
 ## 🎛️ Levels & Projects
 
@@ -21,6 +21,18 @@ picklePi ships with a structured **15-level curriculum**. Each level introduces 
 | **13** | Vibration & Impact | The Silent Guardian | Spring vibration sensing, ADXL345 I2C, G-force vectors, impact detection, physical tamper monitoring | Inertial Defender |
 | **14** | Resistive force sensing | Pressure Pad | Voltage dividers and threshold calibration | Touch Designer |
 | **15** | Analog temperature measurement | Pocket Thermometer | NTC resistance curve and beta equation | Temperature Tracker |
+
+### Winter workshop
+
+| Levels | Build nights | What to try |
+|---|---|---|
+| 16–20 | Quick wins | Measure a five-second hold or find a hidden magnet |
+| 21–25 | Play together | Record a knock pattern or transfer light between two cups |
+| 26–30 | Tiny screens | Start with a winter postcard and finish with a two-screen tile puzzle |
+| 31–40 | Analog arcade and kitchen table science | Read joysticks, compare shadows and test mitten insulation |
+| 41–45 | Cardboard engineering | Count tickets, time a toy sled and measure pretend snow |
+
+Each winter project has a single page, a badge, a parts list with photos and an ESP32 porting note. The scripts target Raspberry Pi OS. The ESP32 guide has a separate MicroPython example.
 
 ## 📚 How Each Lesson Is Structured
 
@@ -81,4 +93,4 @@ A curated list of common problems and their solutions — specific to the compon
 
 ## 🔓 Level Locking
 
-By default, all 15 levels are **unlocked** so learners can explore freely and skip around. Optional sequential level locking can be enabled by developers — see [Architecture & Tech Stack](Architecture) for details.
+By default, all 45 levels are **unlocked** so learners can explore freely and skip around. Optional sequential level locking can be enabled by developers — see [Architecture & Tech Stack](Architecture) for details.

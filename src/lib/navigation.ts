@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   Home,
+  Snowflake,
   Route,
   NotebookPen,
   BookOpenText,
@@ -15,6 +16,12 @@ export const navigationItems = [
     label: "Projects",
     icon: Route,
     caption: "Build something brilliant",
+  },
+  {
+    id: "winter",
+    label: "Winter workshop",
+    icon: Snowflake,
+    caption: "Our parts and build nights",
   },
   {
     id: "progress",

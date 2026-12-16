@@ -31,7 +31,7 @@ For younger makers, ask a grown-up to help check the wiring before connecting po
 
 ## What you can explore
 
-- **Guided projects:** 15 projects with hardware instructions, code, explanations, and activities.
+- **Guided projects:** 45 projects with hardware instructions, code, explanations, and activities.
 - **Progress and badges:** Mark projects as you work through them. All projects are currently available to browse; badges are recorded when you complete a project reflection.
 - **Lab notebook:** Record what worked, what surprised you, and what you learned.
 - **Dictionary:** Look up Python, Raspberry Pi, electronics, beginner, and security terms. Highlighted terms in lessons open their definitions.
@@ -46,7 +46,7 @@ Progress and theme preferences are stored in browser `localStorage`. There is no
 
 ## The projects
 
-The curriculum has 15 projects, ordered from introductory circuits to more involved combinations of sensors and components. You can browse any project; levels are not currently locked.
+All 45 projects are open. For a first family build, choose **Winter workshop → Build nights → The Five-Second Freeze**. Find boards by photo, grid position or module ID in **Parts box**. The [winter guide](docs/winter.md) includes the optional shopping list and ESP32 setup notes.
 
 | Level | Project | A few things you’ll explore |
 |---:|---|---|
@@ -65,6 +65,13 @@ The curriculum has 15 projects, ordered from introductory circuits to more invol
 | 13 | The Silent Guardian | Vibration sensing and impact detection |
 | 14 | Pressure Pad | Force-sensitive resistor and threshold calibration |
 | 15 | Pocket Thermometer | NTC thermistor and temperature conversion |
+| 16–20 | Quick wins | Button timing, parcel counting, tilt, touch and magnets |
+| 21–25 | Play together | Race timing, knock recording, Magic Cups and two-player controls |
+| 26–30 | Tiny screens | ST7789 graphics, motion, temperature plots, encoders and a two-screen puzzle |
+| 31–40 | Analog arcade and kitchen table science | Light, insulation, sound, dials and two joysticks with an MCP3008 |
+| 41–45 | Cardboard engineering | Optical gates, stripes, racing and ultrasonic distance |
+
+The 35 additional **Remix cards** are design challenges with a goal and a test. They cover all 40 numbered modules, including unpowered activities for the laser, gas sensor boards and relay. Only guided lessons count toward badges.
 
 Each lesson includes an overview, hardware setup, code, a code walkthrough, concept explanations, experiments, and troubleshooting. Some projects may be more involved than others; check each lesson’s parts and safety notes before you begin. The parts list varies by project, so check the lesson before buying components.
 

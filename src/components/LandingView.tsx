@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import {
   ArrowRight,
+  Snowflake,
   Fingerprint,
   Thermometer,
   BookOpenText,
@@ -17,6 +18,7 @@ import {
   Waves,
   Zap,
 } from "lucide-react";
+import { partsFor } from "../lib/parts";
 import { curriculum } from "../data/curriculum";
 import type { Project, UserProgress } from "../types";
 import type { AppTab } from "../lib/navigation";
@@ -177,6 +179,7 @@ function ProjectCard({
   recommended: boolean;
   onSelect: () => void;
 }) {
+  const photo = project.kit && partsFor(project.kit)[0].photos[0];
   const ProjectIcon = project.sensorPreview
     ? sensorIcons[project.sensorPreview]
     : project.level <= 3 ? Lightbulb : project.level <= 7 ? Waves : CircuitBoard;
@@ -189,7 +192,8 @@ function ProjectCard({
         aria-hidden="true"
       >
         <span className="project-art-grid" />
-        <ProjectIcon size={64} strokeWidth={1.15} />
+        {photo ? <img src={photo} alt="" loading="lazy" className="project-photo" /> :
+          <ProjectIcon size={64} strokeWidth={1.15} />}
         <span className="art-level">
           PROJECT {String(project.level).padStart(2, "0")}
         </span>
@@ -336,6 +340,11 @@ export default function LandingView({
         <WorkshopIllustration />
       </section>
 
+      <button className="winter-link" onClick={() => onNavigate("winter")}>
+        <Snowflake size={26} />
+        <span><strong>Winter workshop</strong>Find your parts by photo, pick a build for two or try an ESP32.</span>
+        <ArrowRight size={19} />
+      </button>
       <section className="learning-strip" aria-label="How learning works">
         {[
           {

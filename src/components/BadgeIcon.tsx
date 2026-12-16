@@ -1,4 +1,4 @@
-import { Fingerprint, Thermometer } from "lucide-react";
+import { Snowflake, Monitor, Activity, Fingerprint, Thermometer } from "lucide-react";
 import React from 'react';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -455,7 +455,7 @@ interface BadgeIconProps {
 }
 
 export default function BadgeIcon({ level, name, earned, size = 48 }: BadgeIconProps) {
-  const theme = THEMES[level] ?? THEMES[1];
+  const theme = THEMES[level] ?? THEMES[((level - 1) % 15) + 1];
   // Unique IDs so multiple badges on the same page don't clash in <defs>
   const uid = `bdg-l${level}`;
 
@@ -538,7 +538,14 @@ export default function BadgeIcon({ level, name, earned, size = 48 }: BadgeIconP
            level === 12 ? <Level12Icon /> :
            level === 14 ? <Fingerprint x={24} y={24} width={52} height={52} color="#99f6e4" /> :
            level === 15 ? <Thermometer x={24} y={24} width={52} height={52} color="#fdba74" /> :
-                          <Level13Icon />}
+           level >= 16 ? (
+             <g color={theme.b}>
+               {level <= 25 ? <Snowflake x={31} y={22} width={38} height={38} /> :
+                level <= 30 ? <Monitor x={31} y={22} width={38} height={38} /> :
+                <Activity x={31} y={22} width={38} height={38} />}
+               <text x={50} y={78} textAnchor="middle" fontSize={16} fill="currentColor">{level}</text>
+             </g>
+           ) : <Level13Icon />}
         </g>
 
         {/* 4. Glass shine overlay */}

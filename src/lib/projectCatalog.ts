@@ -1,3 +1,4 @@
+import { partsText } from "./parts";
 import type { Project } from "../types";
 
 export const projectStages = [
@@ -6,10 +7,12 @@ export const projectStages = [
   "Sense & respond",
   "Build a system",
   "Sensor lab",
+  "Winter builds",
 ] as const;
 export type ProjectStage = (typeof projectStages)[number];
 
 export function getProjectStage(level: number): ProjectStage {
+  if (level >= 16) return "Winter builds";
   if (level >= 14) return "Sensor lab";
   return level <= 4
     ? "First sparks"
@@ -27,7 +30,8 @@ export function filterProjects(
   return projects.filter(
     (project) =>
       (stage === "All projects" || getProjectStage(project.level) === stage) &&
-      [project.title, project.levelName, ...project.skillsLearned]
+      [project.title, project.levelName, ...project.skillsLearned,
+       ...(project.kit ? [partsText(project.kit), ...project.kit.extras, "ESP32", project.kit.esp] : [])]
         .join(" ")
         .toLowerCase()
         .includes(query),

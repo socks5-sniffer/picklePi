@@ -1,6 +1,6 @@
 import type { Project } from "../types";
 
-const spiSteps = [
+export const spiSteps = [
   "With the Pi shut down and unplugged, place the MCP3008 DIP chip across the breadboard gap. The dot marks pin 1. Count counterclockwise from above.",
   "Connect Pi physical pin 1 (3.3 V) to the positive rail and pin 6 (GND) to ground. Connect MCP3008 pins 15 and 16 to positive, and pins 9 and 14 to ground.",
   "Connect MCP3008 CLK (13), DOUT (12), DIN (11) and CS (10) to Pi physical pins 23, 21, 19 and 24 respectively.",
