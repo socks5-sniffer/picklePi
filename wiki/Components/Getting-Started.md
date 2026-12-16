@@ -68,7 +68,7 @@ picklePi was piloted on the Raspberry Pi 3B+. The easiest setup is to run the we
 
 For the recommended setup, open the web app on the computer where you ran `npm run dev`; run each lesson's Python example in the activated virtual environment on the Pi. If you installed compatible Node.js on the Pi, you can instead clone the repo and follow the standard installation above, then browse to `https://localhost:3000` on the Pi.
 
-> **LAN access:** `npm run dev` listens on all network interfaces, but the development setup is intended for a browser on the Pi at `https://localhost:3000`. A different device may reject the locally generated certificate, and the development Content Security Policy currently limits HMR WebSocket connections to localhost. LAN access is therefore not a supported ready-to-use setup.
+> **LAN access** is unsupported in the default setup. `npm run dev` listens only on `localhost`, and the development Content Security Policy limits hot reload connections to `localhost`.
 
 ---
 

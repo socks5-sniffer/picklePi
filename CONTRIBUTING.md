@@ -63,7 +63,7 @@ Have an idea? Open an issue with:
    ```bash
    npm run dev
    ```
-   > **Note:** The dev server binds to `0.0.0.0` (all interfaces) and uses HTTPS. For localhost-only access, run `npx vite --host=localhost --port=3000`.
+   > `npm run dev` binds Vite to `localhost`. Open `https://localhost:3000` on the same computer.
 
 ---
 
