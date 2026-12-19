@@ -40,6 +40,15 @@ export default function App() {
     mainRef.current?.scrollTo({ top: 0, behavior: "instant" });
   }, [activeTab, activeProjectId]);
 
+  useEffect(() => {
+    document.title =
+      activeTab === "home"
+        ? "picklePi — Your Maker Workshop"
+        : activeTab === "curriculum"
+          ? `${activeProject.title} — picklePi`
+          : `${currentNavigation.label} — picklePi`;
+  }, [activeTab, activeProject.title, currentNavigation.label]);
+
   // If a phone is rotated into the desktop layout, release the mobile overlay.
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 1024px)");

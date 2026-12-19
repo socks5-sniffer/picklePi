@@ -3,14 +3,51 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Privacy notice for picklePi: how local browser progress, lab notes, and Vercel hosting work at picklepi.vercel.app."
+    />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://picklepi.vercel.app/privacy.html" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Privacy | picklePi</title>
+    <script src="/theme-init.js"></script>
     <style>
-      :root { color-scheme: light dark; }
-      body { margin: 0; font: 1rem/1.6 system-ui, sans-serif; }
+      :root {
+        color-scheme: light dark;
+        --canvas: #121b17;
+        --ink: #edf1e8;
+        --accent: #d0ed99;
+      }
+      @media (prefers-color-scheme: light) {
+        :root:not([data-theme="dark"]) {
+          --canvas: #f5f5ef;
+          --ink: #23382a;
+          --accent: #355b32;
+        }
+      }
+      [data-theme="dark"] {
+        color-scheme: dark;
+        --canvas: #121b17;
+        --ink: #edf1e8;
+        --accent: #d0ed99;
+      }
+      [data-theme="light"] {
+        color-scheme: light;
+        --canvas: #f5f5ef;
+        --ink: #23382a;
+        --accent: #355b32;
+      }
+      body {
+        margin: 0;
+        background: var(--canvas);
+        color: var(--ink);
+        font: 1rem/1.6 system-ui, sans-serif;
+      }
       main { max-width: 40rem; margin: auto; padding: 2rem 1.25rem 3rem; }
       h1 { line-height: 1.2; }
       h2 { font-size: 1.2rem; margin-top: 1.5rem; }
-      a { text-underline-offset: 0.15em; }
+      a { color: var(--accent); text-underline-offset: 0.15em; }
     </style>
   </head>
   <body>

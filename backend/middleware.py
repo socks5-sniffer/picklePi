@@ -3,8 +3,8 @@
 from flask import Flask
 
 # This API serves JSON only — it never renders HTML — so the CSP can be fully
-# locked down. The frontend's (different) CSP lives in vercel.json,
-# public/_headers and vite.config.ts.
+# locked down. The frontend's (different) CSP lives in vercel.json
+# and vite.config.ts.
 API_CSP = "default-src 'none'; frame-ancestors 'none'"
 
 SECURITY_HEADERS = {

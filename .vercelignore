@@ -1,0 +1,14 @@
+# Non-production directories and local artifacts excluded from Vercel uploads
+/backend
+/build
+/data
+/docs
+/scripts
+/tests
+/wiki
+/.github
+/.venv*
+/test-results
+/playwright-report
+/playwright.config.ts
+*.log

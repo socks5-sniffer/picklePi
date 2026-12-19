@@ -1,0 +1,17 @@
+{
+  "name": "picklePi — Your Maker Workshop",
+  "short_name": "picklePi",
+  "description": "A welcoming Raspberry Pi workshop for kids and adults. Learn Python, build real circuits, and explore 13 guided projects.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#121b17",
+  "theme_color": "#121b17",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

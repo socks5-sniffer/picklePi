@@ -1,4 +1,4 @@
-﻿import tailwindcss from '@tailwindcss/vite';
+import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
@@ -21,8 +21,8 @@ const DEV_CSP = [
 
 // Production CSP: no inline scripts, connections restricted to same-origin only.
 // CANONICAL POLICY — must stay byte-identical with the Content-Security-Policy
-// values in vercel.json and public/_headers. Browsers enforce the intersection
-// of all delivered policies, so any drift silently tightens or breaks the app.
+// value in vercel.json. Browsers enforce the intersection of all delivered
+// policies, so any drift silently tightens or breaks the app.
 const PROD_CSP = [
   "default-src 'self'",
   "script-src 'self'",

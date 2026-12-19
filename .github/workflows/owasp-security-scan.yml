@@ -173,49 +173,21 @@ jobs:
 
       # A05:2021 – Security Misconfiguration
       # A01:2021 – Broken Access Control
-      - name: Verify security headers in vite.config.ts
+      - name: Verify security headers in vite.config.ts and vercel.json
         run: |
-          echo "Checking for required security headers in vite.config.ts..."
-          
-          # Check for X-Content-Type-Options
-          if grep -q "X-Content-Type-Options.*nosniff" vite.config.ts; then
-            echo "✓ X-Content-Type-Options: nosniff found"
-          else
-            echo "✗ Missing X-Content-Type-Options: nosniff"
-            exit 1
-          fi
-          
-          # Check for X-Frame-Options
-          if grep -q "X-Frame-Options.*DENY\|X-Frame-Options.*SAMEORIGIN" vite.config.ts; then
-            echo "✓ X-Frame-Options found"
-          else
-            echo "✗ Missing X-Frame-Options"
-            exit 1
-          fi
-          
-          # Check for Referrer-Policy
-          if grep -q "Referrer-Policy" vite.config.ts; then
-            echo "✓ Referrer-Policy found"
-          else
-            echo "✗ Missing Referrer-Policy"
-            exit 1
-          fi
-          
-          # Check for Permissions-Policy
-          if grep -q "Permissions-Policy" vite.config.ts; then
-            echo "✓ Permissions-Policy found"
-          else
-            echo "✗ Missing Permissions-Policy"
-            exit 1
-          fi
-          
+          echo "Checking for required security headers in vite.config.ts and vercel.json..."
+
           # Check sourcemap is disabled in production
           if grep -q "sourcemap.*false" vite.config.ts; then
             echo "✓ Source maps disabled in production"
           else
-            echo "⚠ Warning: Source maps might be enabled in production"
+            echo "✗ Source maps must be disabled in production"
+            exit 1
           fi
-          
+
+          # Validate vercel.json headers, HSTS, CSP parity with vite.config.ts, and security.txt
+          npx tsx --test tests/deployment.test.ts
+
           echo "Security headers validation completed successfully!"
 
   secrets-scan:
@@ -292,4 +264,4 @@ jobs:
           echo "- **CodeQL** runs separately via the CodeQL workflow" >> $GITHUB_STEP_SUMMARY
           echo "- **Dependency scanning** includes npm audit and OWASP Dependency-Check" >> $GITHUB_STEP_SUMMARY
           echo "- **Secret scanning** uses Gitleaks to detect hardcoded credentials" >> $GITHUB_STEP_SUMMARY
-          echo "- **Security headers** are validated in the Vite configuration" >> $GITHUB_STEP_SUMMARY
+          echo "- **Security headers** are validated across vercel.json and vite.config.ts" >> $GITHUB_STEP_SUMMARY

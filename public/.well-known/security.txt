@@ -1,5 +1,6 @@
-Contact: https://github.com/socks5-sniffer/picklePi/issues
-Expires: 2027-03-21T00:00:00.000Z
+Contact: https://github.com/socks5-sniffer/picklePi/security/advisories/new
+Expires: 2027-12-19T00:00:00.000Z
 Preferred-Languages: en
+Canonical: https://picklepi.vercel.app/.well-known/security.txt
 Policy: https://github.com/socks5-sniffer/picklePi/blob/main/SECURITY.md
 Acknowledgments: https://github.com/socks5-sniffer/picklePi/blob/main/SECURITY.md#security-hall-of-fame
