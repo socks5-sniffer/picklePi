@@ -337,15 +337,15 @@ def main() -> int:
     if "--runtime" in sys.argv:
         check_alarm_runtime(dict(snippets)["p7-code"])
         print("Alarm transitions: arming cancellation and triggered disarm passed")
-        with tempfile.TemporaryDirectory() as directory:
-            for name, _ in snippets:
-                command = [sys.executable, str(Path(__file__).resolve()), "--worker", name]
-                if "--snippets-json" in sys.argv:
-                    command += ["--snippets-json", sys.argv[sys.argv.index("--snippets-json") + 1]]
+        for name, _ in snippets:
+            command = [sys.executable, str(Path(__file__).resolve()), "--worker", name]
+            if "--snippets-json" in sys.argv:
+                command += ["--snippets-json", sys.argv[sys.argv.index("--snippets-json") + 1]]
+            with tempfile.TemporaryDirectory() as directory:
                 result = subprocess.run(command, cwd=directory, capture_output=True, text=True, timeout=15)
-                if result.returncode:
-                    raise AssertionError(f"{name} runtime failed:\n{result.stdout}{result.stderr}")
-                print(f"{name}: mock runtime passed")
+            if result.returncode:
+                raise AssertionError(f"{name} runtime failed:\n{result.stdout}{result.stderr}")
+            print(f"{name}: mock runtime passed")
 
     print(f"Parsed {len(snippets)} evaluated Python lessons: {', '.join(name for name, _ in snippets)}")
     return 0

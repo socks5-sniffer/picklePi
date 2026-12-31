@@ -75,7 +75,7 @@ Run the credential-free smoke tests from `backend/` with `python -m unittest tes
   and the authenticated `uid` must match the `:userId` in the URL (IDOR guard).
 - All user-supplied strings pass through `bouncer.py` before use: identifiers
   are allowlist-matched (blocking path traversal), free text is stripped of
-  HTML via bleach and length-capped.
+  HTML via nh3 and length-capped.
 - State-changing requests (`POST`/`PUT`/`DELETE`) must carry
   `X-Requested-With: XMLHttpRequest`, forcing a CORS preflight so cross-origin
   pages cannot fire them (CSRF defence; the frontend sets this header in

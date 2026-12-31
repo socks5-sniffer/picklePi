@@ -3,12 +3,12 @@
 Every user-supplied value crosses this module before it is stored or echoed
 back. Identifiers are matched against a strict allowlist pattern (which also
 rules out path traversal), and free-text fields are stripped of all HTML via
-bleach.
+nh3.
 """
 
 import re
 
-import bleach
+import nh3
 
 # Identifiers (user ids, project ids, notebook entry ids) — no dots or
 # slashes, so traversal sequences like "../" can never validate.
@@ -43,8 +43,8 @@ def clean_text(value, field="text", max_len=MAX_TEXT_LEN):
     if len(value) > max_len:
         raise ValidationError(f"{field} exceeds {max_len} characters")
     value = _CONTROL_RE.sub("", value)
-    # tags=[] / strip=True removes all HTML rather than escaping it.
-    return bleach.clean(value, tags=[], attributes={}, strip=True)
+    # tags=set() removes all HTML tags (and script/style contents) cleanly.
+    return nh3.clean(value, tags=set())
 
 
 def sanitize_lab_entry(payload):
