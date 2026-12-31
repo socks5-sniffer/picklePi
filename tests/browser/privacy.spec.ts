@@ -7,11 +7,12 @@ test('the footer and privacy notice work on a narrow screen', async ({ page }) =
   await expect(page.getByRole('heading', { name: 'Hello, RGB LED', exact: true })).toBeVisible();
 
   const footer = page.getByRole('navigation', { name: 'Footer links' });
-  await expect(footer.getByRole('link', { name: 'LinkedIn' })).toHaveAttribute('href', 'https://www.linkedin.com/in/erikroed/');
+  await expect(footer.getByRole('link')).toHaveCount(2);
   await expect(footer.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/socks5-sniffer');
   await footer.getByRole('link', { name: 'Privacy' }).click();
   await expect(page).toHaveURL(/\/privacy\.html$/);
   await expect(page.getByRole('heading', { name: 'Privacy at picklePi' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /GitHub/i })).toHaveAttribute('href', 'https://github.com/socks5-sniffer');
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Privacy at picklePi' })).toBeVisible();
 

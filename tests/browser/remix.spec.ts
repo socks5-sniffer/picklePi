@@ -22,7 +22,7 @@ test("workshop catalog filters, searches, and opens a project from the home scre
   await expect(
     page.getByRole("heading", { name: "Welcome to your workshop." }),
   ).toBeVisible();
-  await expect(page.getByRole("article")).toHaveCount(13);
+  await expect(page.getByRole("article")).toHaveCount(curriculum.length);
   await page.screenshot({
     path: "test-results/remix-desktop-dark.png",
     fullPage: false,
@@ -38,7 +38,7 @@ test("workshop catalog filters, searches, and opens a project from the home scre
   await page
     .getByRole("button", { name: "Show all projects", exact: true })
     .click();
-  await expect(page.getByRole("article")).toHaveCount(13);
+  await expect(page.getByRole("article")).toHaveCount(curriculum.length);
   await page.getByRole("searchbox", { name: "Search projects" }).fill("sonar");
   await expect(page.getByRole("article")).toHaveCount(1);
   await page
@@ -202,4 +202,19 @@ test("clipboard failures explain manual copying and page changes clear the messa
       "Clipboard access is unavailable. Select the code below and copy it manually.",
     ),
   ).toHaveCount(0);
+});
+
+test("sensor lab previews respond to keyboard input", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Sensor lab", exact: true }).click();
+  await expect(page.getByRole("article")).toHaveCount(2);
+  await page.getByRole("button", { name: "Start Pressure Pad" }).click();
+  const slider = page.getByRole("slider", { name: "Simulated sensor resistance" });
+  await expect(page.locator("output")).toHaveText("Released");
+  await slider.press("Home");
+  await expect(page.locator("output")).toHaveText("Pressed");
+  await page.getByRole("button", { name: "Pocket Thermometer", exact: true }).click();
+  await expect(page.locator("output")).toHaveText("25.0 °C");
+  await slider.press("ArrowLeft");
+  await expect(page.locator("output")).toHaveText("26.2 °C");
 });

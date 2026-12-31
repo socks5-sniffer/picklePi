@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import InteractiveText from "./InteractiveText";
 import { dictionary } from "../data/dictionary";
+import { LessonKit } from "./LessonKit";
+import SensorPreview from "./lesson/SensorPreview";
 import HardwareStepsList from "./lesson/HardwareSteps";
 import {
   availableSections,
@@ -402,6 +404,12 @@ export default function ProjectView({
           )}
         </section>
       )}
+
+      {project.sensorPreview && (
+        <SensorPreview key={project.id} thermometer={project.sensorPreview === "thermistor"} />
+      )}
+
+      {project.kit && <LessonKit kit={project.kit} />}
 
       {/* Hardware Setup */}
       {sections.hardware && (

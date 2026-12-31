@@ -1,0 +1,556 @@
+{
+  "scope": "Starter sample. Kit sources document a family in a named inventory. Aliases include example models; exact shipped variants vary. Related lessons may require a specific model.",
+  "kitSources": {
+    "D": "https://wiki.dfrobot.com/kit0011/",
+    "S": "https://docs.sunfounder.com/projects/sensorkit-v2-pi/en/latest/components.html",
+    "J": "https://joy-it.net/en/products/SEN-Kit02"
+  },
+  "variantFields": [
+    "variantId",
+    "boardMarkings",
+    "kitAndRevision",
+    "photos",
+    "verificationSource"
+  ],
+  "photoFields": [
+    "path",
+    "view",
+    "credit",
+    "usagePermission"
+  ],
+  "families": [
+    {
+      "id": "flame",
+      "name": "Infrared flame sensor",
+      "aliases": [
+        "flame detector"
+      ],
+      "kitSources": [
+        "D",
+        "S",
+        "J"
+      ],
+      "identificationClue": "Often a dark two-lead optical component faces off the end of the board. Check its label against similar IR components.",
+      "relatedLessons": [],
+      "variants": []
+    },
+    {
+      "id": "mic",
+      "name": "Microphone sound sensor",
+      "aliases": [
+        "electret",
+        "sound detector"
+      ],
+      "kitSources": [
+        "D",
+        "S",
+        "J"
+      ],
+      "identificationClue": "A small round metal microphone has a sound hole. Some boards add a threshold adjustment screw.",
+      "relatedLessons": [],
+      "variants": []
+    },
+    {
+      "id": "button",
+      "name": "Push button",
+      "aliases": [
+        "momentary switch",
+        "tact switch"
+      ],
+      "kitSources": [
+        "D",
+        "S",
+        "J"
+      ],
+      "identificationClue": "A plunger or cap sits on a small switch body and springs back when released.",
+      "relatedLessons": [
+        "p2"
+      ],
+      "variants": []
+    },
+    {
+      "id": "line",
+      "name": "Reflectance sensor",
+      "aliases": [
+        "line tracker",
+        "grayscale sensor"
+      ],
+      "kitSources": [
+        "D",
+        "S",
+        "J"
+      ],
+      "identificationClue": "Emitter and receiver face the surface being measured. The pair may share one dark housing.",
+      "relatedLessons": [],
+      "variants": []
+    },
+    {
+      "id": "tilt",
+      "name": "Tilt switch",
+      "aliases": [
+        "ball tilt",
+        "orientation switch"
+      ],
+      "kitSources": [
+        "D",
+        "S",
+        "J"
+      ],
+      "identificationClue": "A small sealed tube or can sits at an angle on many boards. Compare the part marking with vibration switches.",
+      "relatedLessons": [],
+      "variants": []
+    },
+    {
+      "id": "touch",
+      "name": "Touch switch",
+      "aliases": [
+        "metal touch",
+        "capacitive touch"
+      ],
+      "kitSources": [
+        "D",
+        "S",
+        "J"
+      ],
+      "identificationClue": "Look for an exposed touch electrode. Record whether it is a broad copper pad or a metal contact.",
+      "relatedLessons": [],
+      "variants": []
+    },
+    {
+      "id": "joystick",
+      "name": "Two-axis joystick",
+      "aliases": [
+        "thumbstick",
+        "PS2 joystick"
+      ],
+      "kitSources": [
+        "D",
+        "S",
+        "J"
+      ],
+      "identificationClue": "A thumb cap sits on two perpendicular potentiometers. Look for X and Y axis labels.",
+      "relatedLessons": [],
+      "variants": []
+    },
+    {
+      "id": "vibration",
+      "name": "Vibration switch",
+      "aliases": [
+        "shock switch",
+        "spring vibration sensor"
+      ],
+      "kitSources": [
+        "D",
+        "S",
+        "J"
+      ],
+      "identificationClue": "Look for a spring or a cylindrical switch on the board. Some versions enclose the spring.",
+      "relatedLessons": [
+        "p13"
+      ],
+      "variants": []
+    },
+    {
+      "id": "pressure",
+      "name": "Barometric pressure sensor",
+      "aliases": [
+        "barometer",
+        "BMP180",
+        "BMP280"
+      ],
+      "kitSources": [
+        "S",
+        "J"
+      ],
+      "identificationClue": "A tiny metal-capped package often has a pressure vent. Similar-looking boards can carry different chips.",
+      "relatedLessons": [],
+      "variants": []
+    },
+    {
+      "id": "hall",
+      "name": "Hall-effect magnetic sensor",
+      "aliases": [
+        "linear Hall",
+        "Hall switch"
+      ],
+      "kitSources": [
+        "S",
+        "J"
+      ],
+      "identificationClue": "Often a three-legged black package. Record its lettering to distinguish a linear sensor from a switch.",
+      "relatedLessons": [],
+      "variants": []
+    },
+    {
+      "id": "gas",
+      "name": "Heated gas sensor",
+      "aliases": [
+        "MQ series",
+        "MQ-7"
+      ],
+      "kitSources": [
+        "D",
+        "S"
+      ],
+      "identificationClue": "A raised metal mesh cap covers the sensing element. Record the MQ marking to identify the model.",
+      "relatedLessons": [],
+      "variants": []
+    },
+    {
+      "id": "ir-receiver",
+      "name": "IR remote receiver",
+      "aliases": [
+        "infrared receiver",
+        "remote decoder"
+      ],
+      "kitSources": [
+        "S",
+        "J"
+      ],
+      "identificationClue": "Usually a dark three-pin package with a rounded window. Verify its marking.",
+      "relatedLessons": [],
+      "variants": []
+    },
+    {
+      "id": "imu",
+      "name": "Inertial measurement unit",
+      "aliases": [
+        "IMU",
+        "MPU6050",
+        "BMI160"
+      ],
+      "kitSources": [
+        "D",
+        "S"
+      ],
+      "identificationClue": "Look for axis arrows and the chip marking. A six-axis unit combines acceleration and rotation sensing.",
+      "relatedLessons": [],
+      "variants": []
+    },
+    {
+      "id": "reed",
+      "name": "Magnetic reed switch",
+      "aliases": [
+        "reed contact",
+        "door contact"
+      ],
+      "kitSources": [
+        "S",
+        "J"
+      ],
+      "identificationClue": "Bare versions show two overlapping metal blades inside a narrow glass tube.",
+      "relatedLessons": [
+        "p12"
+      ],
+      "variants": []
+    },
+    {
+      "id": "ldr",
+      "name": "Photoresistor",
+      "aliases": [
+        "LDR",
+        "photocell"
+      ],
+      "kitSources": [
+        "S",
+        "J"
+      ],
+      "identificationClue": "Look for the exposed winding track on the round sensing face.",
+      "relatedLessons": [
+        "p11"
+      ],
+      "variants": []
+    },
+    {
+      "id": "knob",
+      "name": "Potentiometer",
+      "aliases": [
+        "pot",
+        "rotation sensor"
+      ],
+      "kitSources": [
+        "D",
+        "S"
+      ],
+      "identificationClue": "A knob or shaft turns a resistive element. Many kit versions have a limited turning arc.",
+      "relatedLessons": [
+        "p8"
+      ],
+      "variants": []
+    },
+    {
+      "id": "obstacle",
+      "name": "Reflective IR obstacle detector",
+      "aliases": [
+        "obstacle avoidance"
+      ],
+      "kitSources": [
+        "S",
+        "J"
+      ],
+      "identificationClue": "Look for an adjacent emitter and receiver aimed forward and often a threshold adjustment.",
+      "relatedLessons": [],
+      "variants": []
+    },
+    {
+      "id": "encoder",
+      "name": "Rotary encoder",
+      "aliases": [
+        "quadrature encoder",
+        "coded rotary switch"
+      ],
+      "kitSources": [
+        "S",
+        "J"
+      ],
+      "identificationClue": "A rotating shaft resembles a potentiometer. Look for paired channel labels such as A/B or CLK/DT.",
+      "relatedLessons": [],
+      "variants": []
+    },
+    {
+      "id": "slot",
+      "name": "Slotted optical interrupter",
+      "aliases": [
+        "light barrier",
+        "photogate"
+      ],
+      "kitSources": [
+        "S",
+        "J"
+      ],
+      "identificationClue": "Two upright arms face each other across an open slot.",
+      "relatedLessons": [],
+      "variants": []
+    },
+    {
+      "id": "wet",
+      "name": "Surface wetness sensor",
+      "aliases": [
+        "rain plate",
+        "steam sensor"
+      ],
+      "kitSources": [
+        "D",
+        "S"
+      ],
+      "identificationClue": "Exposed parallel or interleaved traces cover a flat board where water can bridge them.",
+      "relatedLessons": [],
+      "variants": []
+    },
+    {
+      "id": "humidity",
+      "name": "Temperature and humidity sensor",
+      "aliases": [
+        "humiture",
+        "DHT11",
+        "DHT22"
+      ],
+      "kitSources": [
+        "S",
+        "J"
+      ],
+      "identificationClue": "DHT-style packages have a vented grille. Read the model before choosing the software.",
+      "relatedLessons": [],
+      "variants": []
+    },
+    {
+      "id": "thermistor",
+      "name": "Thermistor",
+      "aliases": [
+        "NTC",
+        "thermal resistor"
+      ],
+      "kitSources": [
+        "S",
+        "J"
+      ],
+      "identificationClue": "Often a two-lead bead. Bare beads rarely show the resistance or beta rating. Keep the bag label.",
+      "relatedLessons": [
+        "p15-thermistor"
+      ],
+      "variants": []
+    },
+    {
+      "id": "sonar",
+      "name": "Ultrasonic range sensor",
+      "aliases": [
+        "sonar",
+        "HC-SR04"
+      ],
+      "kitSources": [
+        "S",
+        "J"
+      ],
+      "identificationClue": "A common layout has two large silver transducers facing forward.",
+      "relatedLessons": [
+        "p9"
+      ],
+      "variants": []
+    },
+    {
+      "id": "ambient",
+      "name": "Ambient light semiconductor sensor",
+      "aliases": [
+        "ambient light module",
+        "phototransistor"
+      ],
+      "kitSources": [
+        "D"
+      ],
+      "identificationClue": "Look for a small optical package. Record the board model to distinguish its sensing element.",
+      "relatedLessons": [],
+      "variants": []
+    },
+    {
+      "id": "linear-temp",
+      "name": "Analog temperature IC",
+      "aliases": [
+        "LM35",
+        "TMP36"
+      ],
+      "kitSources": [
+        "D"
+      ],
+      "identificationClue": "A three-legged black package can resemble a transistor. Read the flat-face marking.",
+      "relatedLessons": [],
+      "variants": []
+    },
+    {
+      "id": "digital-temp",
+      "name": "Digital temperature probe",
+      "aliases": [
+        "DS18B20",
+        "1-Wire thermometer"
+      ],
+      "kitSources": [
+        "S"
+      ],
+      "identificationClue": "Often a three-lead package or a sealed steel probe. Keep the packaging for sealed versions.",
+      "relatedLessons": [
+        "p10"
+      ],
+      "variants": []
+    },
+    {
+      "id": "pir",
+      "name": "Passive infrared motion sensor",
+      "aliases": [
+        "PIR",
+        "motion detector"
+      ],
+      "kitSources": [
+        "D"
+      ],
+      "identificationClue": "A faceted white dome is common. Photograph the board beneath it as well.",
+      "relatedLessons": [
+        "p5"
+      ],
+      "variants": []
+    },
+    {
+      "id": "piezo",
+      "name": "Piezo vibration pickup",
+      "aliases": [
+        "piezo disc",
+        "knock pickup"
+      ],
+      "kitSources": [
+        "D"
+      ],
+      "identificationClue": "A flat brass disc with a ceramic center and attached wires senses flexing.",
+      "relatedLessons": [],
+      "variants": []
+    },
+    {
+      "id": "soil",
+      "name": "Soil moisture probe",
+      "aliases": [
+        "soil hygrometer",
+        "capacitive soil probe"
+      ],
+      "kitSources": [
+        "D"
+      ],
+      "identificationClue": "Common variants have two exposed prongs or a single coated paddle. Record which style is present.",
+      "relatedLessons": [],
+      "variants": []
+    },
+    {
+      "id": "ir-distance",
+      "name": "Triangulating IR range sensor",
+      "aliases": [
+        "Sharp GP2Y0A21"
+      ],
+      "kitSources": [
+        "D"
+      ],
+      "identificationClue": "Look for two separated optical windows inside a single elongated housing.",
+      "relatedLessons": [],
+      "variants": []
+    },
+    {
+      "id": "color",
+      "name": "Color sensor",
+      "aliases": [
+        "RGB sensor",
+        "TCS34725"
+      ],
+      "kitSources": [],
+      "identificationClue": "A small optical window faces the sample, often beside a white illumination LED. Verify the chip or breakout label.",
+      "relatedLessons": [],
+      "variants": []
+    },
+    {
+      "id": "fsr",
+      "name": "Force-sensitive resistor",
+      "aliases": [
+        "FSR",
+        "pressure pad"
+      ],
+      "kitSources": [],
+      "identificationClue": "A thin flexible sensing pad has two conductive traces running down its tail.",
+      "relatedLessons": [
+        "p14-pressure-pad"
+      ],
+      "variants": []
+    },
+    {
+      "id": "tof",
+      "name": "Optical time-of-flight sensor",
+      "aliases": [
+        "ToF",
+        "VL53L0X"
+      ],
+      "kitSources": [],
+      "identificationClue": "A small optical package has closely spaced apertures. Read the board identifier to resolve its range model.",
+      "relatedLessons": [],
+      "variants": []
+    },
+    {
+      "id": "load",
+      "name": "Strain-gauge load cell",
+      "aliases": [
+        "load cell",
+        "weight sensor"
+      ],
+      "kitSources": [],
+      "identificationClue": "A common bar version has mounting holes and thin wires from bonded gauges. Its amplifier is a separate board.",
+      "relatedLessons": [],
+      "variants": []
+    },
+    {
+      "id": "accel",
+      "name": "Three-axis accelerometer",
+      "aliases": [
+        "ADXL345",
+        "accelerometer"
+      ],
+      "kitSources": [],
+      "identificationClue": "Look for axis arrows and a chip or board code. Several inertial sensors share board layouts.",
+      "relatedLessons": [
+        "p6"
+      ],
+      "variants": []
+    }
+  ]
+}

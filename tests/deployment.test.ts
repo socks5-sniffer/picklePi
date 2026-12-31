@@ -65,6 +65,13 @@ test("vercel.json defines all production security headers and immutable asset ca
     (header) => header.key === "Cache-Control",
   )?.value;
   assert.equal(assetsCache, "public, max-age=31536000, immutable");
+
+  const kitRule = config.headers.find((rule) => rule.source === "/kit/(.*)");
+  assert.ok(kitRule, "Missing /kit/(.*) cache header rule");
+  const kitCache = kitRule.headers.find(
+    (header) => header.key === "Cache-Control",
+  )?.value;
+  assert.equal(kitCache, "public, max-age=604800, stale-while-revalidate=86400");
 });
 
 test("vercel.json CSP stays byte-identical to PROD_CSP in vite.config.ts and public/_headers is not exposed", () => {
@@ -184,4 +191,12 @@ test("index.html and public SEO assets are valid and consistent", () => {
     existsSync(rootFile("public/og-image.png")),
     "public/og-image.png must exist",
   );
+
+  assert.match(html, /45 guided projects/);
+  assert.match(html, /<meta name="author" content="socks5-sniffer" \/>/);
+  assert.doesNotMatch(html, /linkedin\.com/i);
+
+  const privacyHtml = readFileSync(rootFile("public/privacy.html"), "utf8");
+  assert.match(privacyHtml, /https:\/\/github\.com\/socks5-sniffer/);
+  assert.doesNotMatch(privacyHtml, /linkedin\.com/i);
 });

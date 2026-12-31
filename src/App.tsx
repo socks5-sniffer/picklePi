@@ -9,6 +9,7 @@ import Sidebar from "./components/Sidebar";
 import LabNotebookModal from "./components/LabNotebookModal";
 import LandingView from "./components/LandingView";
 
+const WinterView = lazy(() => import("./components/WinterView"));
 const ProjectView = lazy(() => import("./components/ProjectView"));
 const ProgressTracker = lazy(() => import("./components/ProgressTracker"));
 const LabNotebookView = lazy(() => import("./components/LabNotebookView"));
@@ -169,6 +170,9 @@ export default function App() {
                   onNavigate={navigate}
                 />
               )}
+              {activeTab === "expansion" && (
+                <WinterView onSelectProject={openProject} progress={progress} />
+              )}
               {activeTab === "curriculum" && (
                 <ProjectView
                   key={activeProject.id}
@@ -195,9 +199,7 @@ export default function App() {
                 <CircuitBoard size={16} aria-hidden="true" /> picklePi
                 <span>Learn by making. Keep being curious.</span>
               </p>
-              <p>Built by Erik Roed</p>
               <nav aria-label="Footer links">
-                <a href="https://www.linkedin.com/in/erikroed/" rel="noreferrer">LinkedIn</a>
                 <a href="https://github.com/socks5-sniffer" rel="noreferrer">GitHub</a>
                 <a href="/privacy.html">Privacy</a>
               </nav>

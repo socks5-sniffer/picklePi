@@ -53,10 +53,13 @@ picklePi/
 │   │   ├── LandingView.tsx       # Home dashboard with "What's Next" cards
 │   │   ├── PinoutView.tsx        # Interactive Raspberry Pi GPIO pinout reference
 │   │   ├── ProgressTracker.tsx   # Badge gallery and completion statistics
-│   │   ├── ProjectView.tsx       # Multi-page project content viewer
-│   │   └── Sidebar.tsx           # Collapsible navigation sidebar (desktop + mobile)
+│   │   ├── ProjectView.tsx       # Project content viewer (tabbed and single-page)
+│   │   ├── Sidebar.tsx           # Collapsible navigation sidebar (desktop + mobile)
+│   │   └── lesson/
+│   │       └── SensorPreview.tsx # Interactive voltage-divider simulator for Sensor lab
 │   ├── data/
-│   │   ├── curriculum.ts         # All 13 projects: content, code, walkthroughs
+│   │   ├── curriculum.ts         # Project list: content, code, walkthroughs
+│   │   ├── sensorProjects.ts     # Levels 14–15 Sensor lab project definitions
 │   │   └── dictionary.ts         # 100+ glossary entries (Python, RPi, Electronics)
 │   ├── types.ts                  # Shared TypeScript interfaces
 │   ├── App.tsx                   # Root component; routing, state, persistence

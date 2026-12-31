@@ -1,4 +1,4 @@
-"""Check every complete Python lesson embedded in the TypeScript curriculum."""
+"""Check every complete Python lesson from the exported curriculum snapshot or JSON input."""
 
 from __future__ import annotations
 
@@ -8,24 +8,10 @@ from io import StringIO
 import json
 import os
 from pathlib import Path
-import re
 import subprocess
 import sys
 import tempfile
 import types
-
-
-CURRICULUM = Path(__file__).resolve().parents[1] / "src/data/curriculum.ts"
-CODE_PAGE = re.compile(
-    r"id: '(p\d+-code)',[\s\S]*?code: `([\s\S]*?)`,\s*codeWalkthrough:",
-)
-TEMPLATE_ESCAPE = re.compile(r"\\(\\|n|r|t|`|\$)")
-
-
-def cooked_template(source: str) -> str:
-    """Apply the escapes used by the TypeScript template literals before parsing."""
-    replacements = {"\\": "\\", "n": "\n", "r": "\r", "t": "\t", "`": "`", "$": "$"}
-    return TEMPLATE_ESCAPE.sub(lambda match: replacements[match.group(1)], source)
 
 
 def check_alarm_runtime(snippet: str) -> None:
@@ -89,12 +75,16 @@ def load_snippets() -> list[tuple[str, str]]:
             return list(payload.items())
         return [(entry["id"], entry["code"]) for entry in payload]
 
-    source = CURRICULUM.read_text(encoding="utf-8")
-    snippets = CODE_PAGE.findall(source)
-    expected = re.findall(r"id: '(p\d+-code)'", source)
-    if len(snippets) != len(expected) or len(snippets) != len(set(expected)):
-        raise AssertionError("Could not extract every unique runnable lesson")
-    return [(name, cooked_template(raw)) for name, raw in snippets]
+    snapshot = Path(__file__).resolve().parents[1] / "data/curriculum.json"
+    lessons = json.loads(snapshot.read_text(encoding="utf-8"))
+    snippets = []
+    for project in lessons:
+        pages = project["content"].get("pages") or [project]
+        scripts = [(page["id"], page["content"]["code"]) for page in pages if page["content"]["code"].strip()]
+        if len(scripts) != 1:
+            raise AssertionError(f"Expected one script in {project['id']}")
+        snippets.extend(scripts)
+    return snippets
 
 
 def run_worker(name: str, snippet: str) -> None:
@@ -102,6 +92,7 @@ def run_worker(name: str, snippet: str) -> None:
     from gpiozero import Device
     from gpiozero.pins.mock import MockFactory, MockPWMPin
 
+    level = int(name.split("-")[0][1:])
     factory = MockFactory(pin_class=MockPWMPin)
     Device.pin_factory = factory
     clock = 0.0
@@ -114,6 +105,10 @@ def run_worker(name: str, snippet: str) -> None:
             nonlocal clock, ticks, vibration_callback_calls
             clock += seconds
             ticks += 1
+            if level in (16, 41, 42, 43) and ticks in (2, 7):
+                factory.pin(17).drive_low() if ticks == 2 else factory.pin(17).drive_high()
+            if level == 43 and ticks == 10:
+                factory.pin(27).drive_low()
             if name == "p13-code" and ticks in (20, 25, 45):
                 # After calibration: first event, bounce inside cooldown, then
                 # a fresh event after cooldown. Exercise the registered callback.
@@ -132,8 +127,8 @@ def run_worker(name: str, snippet: str) -> None:
                 (Path("28-mock") / "w1_slave").write_text(reading, encoding="ascii")
             limits = {"p1-code": 2, "p6-code": 2, "p9-code": 2,
                       "p10-code": 6, "p11-code": 44, "p12-code": 22,
-                      "p13-code": 50}
-            if ticks >= limits.get(name, 1000):
+                      "p13-code": 50, "p14-pressure-pad": 3, "p15-thermistor": 3}
+            if ticks >= limits.get(name, 4 if 26 <= level <= 30 else 1000):
                 raise KeyboardInterrupt
 
         def monotonic(self) -> float:
@@ -162,7 +157,7 @@ def run_worker(name: str, snippet: str) -> None:
     controlled = controlled.replace("import time", "time = __test_time")
     controlled = controlled.replace("from signal import pause", "pause = __test_pause")
 
-    if name == "p6-code":
+    if name == "p6-code" or level == 27:
         board = types.ModuleType("board")
         board.SCL, board.SDA = object(), object()
         busio = types.ModuleType("busio")
@@ -178,6 +173,10 @@ def run_worker(name: str, snippet: str) -> None:
                 return 0.0, 0.0, 9.81
         adxl.ADXL345 = FakeADXL345
         sys.modules.update({"board": board, "busio": busio, "adafruit_adxl34x": adxl})
+
+    if 26 <= level <= 30:
+        import display_mocks
+        controlled = display_mocks.install(name, controlled)
 
     if name == "p13-code":
         smbus2 = types.ModuleType("smbus2")
@@ -196,6 +195,39 @@ def run_worker(name: str, snippet: str) -> None:
         sensor.parent.mkdir()
         sensor.write_text("aa bb cc : crc=00 YES\naa bb cc t=31000\n", encoding="ascii")
         controlled = controlled.replace("'/sys/bus/w1/devices/'", "'./'")
+
+    if 31 <= level <= 40:
+        class Analog:
+            def __init__(self, channel):
+                assert channel in range(4)
+                self.channel = channel
+            def __enter__(self):
+                return self
+            def __exit__(self, *_):
+                pass
+            @property
+            def value(self):
+                if level == 35:
+                    return 0.9 if ticks >= 1 else 0.5
+                if level == 31:
+                    return 0.1 if self.channel == 0 and ticks >= 2 else 0.5
+                return (0.2, 0.5, 0.8)[ticks % 3]
+        scope["__analog"] = Analog
+        controlled = controlled.replace("MCP3008(", "__analog(")
+
+    if level in (44, 45):
+        class Ranger:
+            def __init__(self, echo, trigger, max_distance):
+                assert (echo, trigger, max_distance) == (25, 24, 3)
+            def __enter__(self):
+                return self
+            def __exit__(self, *_):
+                pass
+            @property
+            def distance(self):
+                return 0.35 if ticks < 7 else 0.2
+        scope["__ranger"] = Ranger
+        controlled = controlled.replace("DistanceSensor(", "__ranger(")
 
     if name == "p9-code":
         # Mock pins cannot synthesize HC-SR04 echo pulse timing; substitute
@@ -222,6 +254,19 @@ def run_worker(name: str, snippet: str) -> None:
         channel = 0 if name == "p11-code" else 1
         controlled = controlled.replace(f"MCP3008(channel={channel})", "__test_analog")
 
+    if name in ("p14-pressure-pad", "p15-thermistor"):
+        class Divider:
+            samples = iter([0, 0.5, 1])
+            def __enter__(self):
+                return self
+            def __exit__(self, *_):
+                pass
+            @property
+            def value(self):
+                return next(self.samples)
+        scope["__divider"] = Divider()
+        controlled = controlled.replace("MCP3008(channel=0)", "__divider")
+
     output = StringIO()
     with redirect_stdout(output):
         try:
@@ -230,6 +275,16 @@ def run_worker(name: str, snippet: str) -> None:
             # Some lessons run indefinitely by design; the bounded clock ends them.
             pass
     transcript = output.getvalue()
+    if 26 <= level <= 30:
+        display_mocks.verify(name)
+    if name == "p14-pressure-pad":
+        assert transcript.splitlines() == ["0.000  Released", "0.500  Pressed", "1.000  Pressed"]
+    if name == "p15-thermistor":
+        assert transcript.splitlines() == ["Check divider wiring", "25.0 °C", "Check divider wiring"]
+    expected = {16: "Missed by", 31: "Left", 35: "Snowflakes 1", 41: "Tickets 1",
+                42: ".", 43: "seconds", 44: "Docked!", 45: "Rise in cm 15.0"}
+    if level in expected:
+        assert expected[level] in transcript, transcript[:300]
     assert transcript, f"{name} produced no output"
     if name == "p11-code":
         assert input_count == 3
@@ -259,8 +314,8 @@ def run_worker(name: str, snippet: str) -> None:
 
 def main() -> int:
     snippets = load_snippets()
-    if len(snippets) != 13 or len({name for name, _ in snippets}) != 13:
-        print("Expected 13 unique full Python lessons", file=sys.stderr)
+    if not snippets or len({name for name, _ in snippets}) != len(snippets):
+        print("Expected unique full Python lessons", file=sys.stderr)
         return 1
 
     if "--worker" in sys.argv:

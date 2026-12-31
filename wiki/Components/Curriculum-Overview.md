@@ -1,6 +1,6 @@
 # Curriculum Overview 🎓
 
-picklePi ships with a structured **13-level curriculum**. Each level introduces new hardware components and Python concepts, building seamlessly on everything taught before it. Think of it like a video game — Level 1 teaches you the controls, and by Level 13 you're building real physical security systems.
+picklePi has **45 guided projects**. Choose any starting point. Levels 16–45 make up the Expansion pack, with six build nights and a photo index of the parts. There are also 35 open-ended challenges in Remix cards.
 
 ## 🎛️ Levels & Projects
 
@@ -19,10 +19,24 @@ picklePi ships with a structured **13-level curriculum**. Each level introduces 
 | **11** | Optical Security | The Laser Tripwire | Laser emitter control, photoresistor analog reads, ambient light calibration, beam-break detection | Optical Guardian |
 | **12** | Physical Security | The Magnetic Deadbolt | Hall Effect sensing, reed switch reads, pull-up/down resistors, sensor redundancy, tamper detection | Security Engineer |
 | **13** | Vibration & Impact | The Silent Guardian | Spring vibration sensing, ADXL345 I2C, G-force vectors, impact detection, physical tamper monitoring | Inertial Defender |
+| **14** | Resistive force sensing | Pressure Pad | Voltage dividers and threshold calibration | Touch Designer |
+| **15** | Analog temperature measurement | Pocket Thermometer | NTC resistance curve and beta equation | Temperature Tracker |
+
+### Expansion pack
+
+| Levels | Build nights | What to try |
+|---|---|---|
+| 16–20 | Quick wins | Measure a five-second hold or find a hidden magnet |
+| 21–25 | Play together | Record a knock pattern or transfer light between two cups |
+| 26–30 | Tiny screens | Start with a pixel postcard and finish with a two-screen tile puzzle |
+| 31–40 | Analog arcade and kitchen table science | Read joysticks, compare shadows and test insulation |
+| 41–45 | Cardboard engineering | Count tickets, time a toy sled and measure depth |
+
+Each expansion project has a single page, a badge, a parts list with photos and an ESP32 porting note. The scripts target Raspberry Pi OS. The ESP32 guide has a separate MicroPython example.
 
 ## 📚 How Each Lesson Is Structured
 
-Every project is split into **seven standard pages** to provide a consistent, thorough learning experience. You can navigate between them using the page tabs inside the app.
+Levels 1–13 are split into **seven standard pages** that you can navigate using the page tabs inside the app, while the Sensor lab projects (Levels 14–15) present the same seven sections on a single scrollable page alongside an interactive sensor preview.
 
 ### 1. 📋 Project Overview
 The "why" and "what" behind the build. Sets the scene, explains the real-world application, lists the core concepts covered, shows the difficulty rating, and gives an estimated build time.
@@ -66,15 +80,17 @@ A curated list of common problems and their solutions — specific to the compon
 | PIR motion sensor | Level 5 |
 | ADXL345 3-axis accelerometer (I2C) | Levels 6, 13 |
 | All of the above | Level 7 (capstone) |
-| MCP3008 SPI ADC + potentiometer | Levels 8, 11 |
+| MCP3008 SPI ADC + potentiometer | Levels 8, 11, 12, 14, 15 (potentiometer in Level 8) |
 | HC-SR04 ultrasonic distance sensor + voltage divider resistors | Level 9 |
 | DS18B20 temperature sensor + relay module | Level 10 |
 | Laser emitter module + LDR photoresistor module | Level 11 |
 | Reed switch or Hall Effect sensor module | Level 12 |
 | Spring vibration sensor | Level 13 |
+| Force-sensitive resistor (FSR) + 10 kΩ fixed resistor | Level 14 |
+| 10 kΩ NTC thermistor (beta 3950 K) + 10 kΩ fixed resistor | Level 15 |
 
 > 💰 **Budget tip:** Most components are available in beginner electronics starter kits for under $20–$30. Search for "Raspberry Pi starter kit" or "Arduino components kit" on any major online retailer.
 
 ## 🔓 Level Locking
 
-By default, all 13 levels are **unlocked** so learners can explore freely and skip around. Optional sequential level locking can be enabled by developers — see [Architecture & Tech Stack](Architecture) for details.
+By default, all 45 levels are **unlocked** so learners can explore freely and skip around. Optional sequential level locking can be enabled by developers — see [Architecture & Tech Stack](Architecture) for details.

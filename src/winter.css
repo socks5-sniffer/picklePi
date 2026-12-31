@@ -1,0 +1,98 @@
+.winter-link, .kit-panel, .parts-grid button {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  min-width: 0;
+}
+.winter-link {
+  background: var(--hero);
+  display: flex;
+  align-items: center;
+  padding: 17px 24px;
+  gap: 16px;
+  text-align: left;
+  width: 100%;
+  margin-top: 20px;
+  color: var(--accent);
+}
+.winter-link span { flex: 1; color: var(--muted); font-size: 13px; }
+.winter-link strong { display: block; font-size: 16px; color: var(--ink); }
+.winter-link:hover, .parts-grid button:hover, .part-list button:hover { border-color: var(--accent); }
+.project-photo { width: 100%; height: 100%; object-fit: cover; }
+.project-photo + .art-level, .project-photo ~ .art-status {
+  color: #f5faec;
+  background: #142018eb;
+  padding: 5px 7px;
+  border-radius: 5px;
+}
+.winter .stage-filters { border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 21px; }
+.winter .stage-filters button { font-size: 14px; padding: 10px 14px; }
+.winter .stage-filters button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.winter .catalog-controls { flex-wrap: wrap; gap: 10px; }
+.winter .project-search { width: min(100%, 340px); padding: 12px; }
+.winter .project-search input { font-size: 14px; }
+.winter select, .kit-overview {
+  font-size: 14px;
+  color: var(--ink);
+  border-radius: 8px;
+  background: var(--panel);
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  max-width: 100%;
+}
+.winter-intro, .winter-safety { margin-bottom: 20px; color: var(--muted); font-size: 14px; line-height: 1.65; }
+.winter-safety { border-left: 3px solid var(--accent); padding-left: 14px; }
+.winter-grid, .parts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%, 355px),1fr));
+  gap: 18px;
+}
+.kit-panel { padding: clamp(16px, 2vw, 25px); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.kit-panel > * + * { margin-top: 12px; }
+.kit-panel > small + :is(h2,h3) { margin-top: 3px; }
+.kit-panel p, .winter-guide > p { color: var(--muted); }
+.kit-panel strong, .kit-panel .idea-goal { color: var(--ink); }
+.kit-panel summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+.kit-panel details { border-top: 1px solid var(--line); padding-top: 12px; }
+.kit-panel details p { padding-top: 8px; }
+.kit-panel h2, .kit-panel h3, .winter-guide > h2 { font-size: 20px; font-weight: 650; letter-spacing: -.025em; }
+.kit-panel small, .parts-grid small, .build-row small {
+  display: block;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .05em;
+}
+.build-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+  gap: 11px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.build-row img, .part-list img { width: 50px; height: 50px; object-fit: cover; border-radius: 8px; }
+.build-row span { flex: 1; }
+.build-row small { color: var(--muted); font-weight: 400; letter-spacing: normal; margin-top: 3px; }
+.build-row svg, .build-row:hover strong, .kit-panel a { color: var(--accent); }
+.part-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.part-list button { display: flex; align-items: center; text-align: left; gap: 12px; padding: 8px; background: var(--panel-soft); border: 1px solid transparent; border-radius: 10px; flex: 1 1 240px; }
+.parts-grid { grid-template-columns: repeat(auto-fill,minmax(min(100%,180px),1fr)); gap: 14px; }
+.parts-grid button { display: flex; flex-direction: column; overflow: hidden; text-align: left; }
+.parts-grid img, .parts-grid svg { width: 100%; aspect-ratio: 1; object-fit: cover; }
+.parts-grid svg { height: auto; padding: 30%; color: var(--accent); background: var(--hero); }
+.parts-grid span { padding: 14px; font-size: 14px; }
+.parts-grid small { margin-bottom: 5px; }
+.parts-grid em { display: block; color: var(--color-amber-400); font-size: 12px; margin-top: 5px; }
+.winter-guide { display: grid; gap: 18px; grid-template-columns: minmax(0,1fr); }
+.kit-panel a { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 680px) {
+  .winter .home-heading { align-items: start; flex-direction: column; gap: 12px; }
+  .winter .stage-filters button { font-size: 13px; padding: 9px; }
+  .parts-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  .parts-grid span { padding: 10px; overflow-wrap: anywhere; }
+  .winter-link { padding: 14px; }
+}

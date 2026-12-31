@@ -997,6 +997,12 @@ export const dictionary: DictionaryEntry[] = [
     example: 'Pair an LDR with a resistor to create a light sensor voltage divider'
   },
   {
+    term: 'Force-sensitive resistor',
+    category: 'Electronics',
+    definition: 'A thin sensor whose electrical resistance drops as you press its sensing area. A voltage divider turns that change into a voltage your ADC can read.',
+    example: 'Pair an FSR with a 10 kΩ resistor to detect a finger press on an MCP3008 channel'
+  },
+  {
     term: 'Thermistor',
     category: 'Electronics',
     definition: 'A resistor whose resistance changes significantly with temperature. Used to measure temperature.',
