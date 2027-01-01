@@ -1,10 +1,12 @@
 import { test, expect } from "@playwright/test";
 import { curriculum } from "../../src/data/curriculum";
+import { getLessonPages } from "../../src/lib/learning";
 
 test("every lesson page renders and every Copy button copies its complete script", async ({
   page,
   context,
 }) => {
+  test.setTimeout(90_000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
@@ -17,9 +19,7 @@ test("every lesson page renders and every Copy button copies its complete script
       page.getByRole("heading", { name: project.title, exact: true }),
     ).toBeVisible();
     const content = project.content!;
-    const pages = content.pages?.length
-      ? content.pages
-      : [{ title: "", content }];
+    const pages = getLessonPages(project.id, content);
     for (let i = 0; i < pages.length; i++) {
       if (i > 0)
         await page

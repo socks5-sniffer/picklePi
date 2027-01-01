@@ -31,9 +31,9 @@ test("Pi Setup guide toggles install modes and opens troubleshooting without ove
   await main.getByRole("button", {name: "Set up your Pi"}).click();
   await expect(main.getByRole("heading", {name: "Pi Setup"})).toBeVisible();
   await main.getByRole("button", {name: "Install by project group"}).click();
-  await expect(main.getByText(/Tiny ST7789 TFT Screens/)).toBeVisible();
+  await expect(main.getByRole("heading", {name: /Tiny ST7789 TFT Screens/})).toBeVisible();
   await main.getByText(/externally-managed-environment/).click();
-  await expect(main.getByText(/terminal prompt starts with/)).toBeVisible();
+  await expect(main.getByText(/protect system Python from direct pip installs/)).toBeVisible();
   expect(await main.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
 });
 
