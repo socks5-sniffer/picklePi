@@ -3,6 +3,7 @@ import {
   Home,
   Package,
   Route,
+  Terminal,
   NotebookPen,
   BookOpenText,
   Cpu,
@@ -11,6 +12,12 @@ import {
 
 export const navigationItems = [
   { id: "home", label: "Home", icon: Home, caption: "Your workshop" },
+  {
+    id: "setup",
+    label: "Pi Setup",
+    icon: Terminal,
+    caption: "Python & Pi environment",
+  },
   {
     id: "curriculum",
     label: "Projects",

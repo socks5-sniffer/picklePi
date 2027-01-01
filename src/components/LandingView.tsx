@@ -456,8 +456,12 @@ export default function LandingView({
         <div>
           <BookOpenText size={23} />
           <h2>A helping hand, whenever you need it.</h2>
-          <p>New word? Unfamiliar pin? Keep these tools close by.</p>
+          <p>First time on a Pi, new word, or unfamiliar pin? Keep these close by.</p>
         </div>
+        <button onClick={() => onNavigate("setup")}>
+          Set up your Pi
+          <ArrowRight size={17} />
+        </button>
         <button onClick={() => onNavigate("dictionary")}>
           Open the dictionary
           <ArrowRight size={17} />

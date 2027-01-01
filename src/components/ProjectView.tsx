@@ -26,7 +26,7 @@ import HardwareStepsList from "./lesson/HardwareSteps";
 import {
   availableSections,
   clampPageIndex,
-  getLessonPage,
+  getLessonPages,
 } from "../lib/learning";
 
 interface ProjectViewProps {
@@ -34,6 +34,7 @@ interface ProjectViewProps {
   status: ProjectStatus;
   isLocked: boolean;
   onComplete: () => void;
+  onOpenSetup?: () => void;
 }
 
 interface PageNavProps {
@@ -178,6 +179,7 @@ export default function ProjectView({
   status,
   isLocked,
   onComplete,
+  onOpenSetup,
 }: ProjectViewProps) {
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
@@ -224,10 +226,10 @@ export default function ProjectView({
   }
 
   const { content } = project;
-  const pages = content.pages ?? [];
+  const pages = getLessonPages(project.id, content);
   const hasPages = pages.length > 0;
   const currentPage = pages[currentPageIndex] ?? null;
-  const currentContent = getLessonPage(content, currentPageIndex);
+  const currentContent = currentPage?.content ?? content;
   const sections = availableSections(currentContent);
 
   const handleCopyCode = async () => {
@@ -363,7 +365,16 @@ export default function ProjectView({
           </p>
           <p className="mt-2 text-sm text-slate-300">
             <strong>Read here, run on your Pi:</strong> This page is your guide.
-            Run the project code on your Raspberry Pi.
+            Run the project code on your Raspberry Pi.{" "}
+            {onOpenSetup && (
+              <button
+                type="button"
+                className="setup-inline-link"
+                onClick={onOpenSetup}
+              >
+                Need Python or library setup? Open Pi Setup →
+              </button>
+            )}
           </p>
           <p className="mt-2 text-sm text-slate-400">
             New to a word? Select a highlighted term to explore its meaning. The
@@ -405,11 +416,11 @@ export default function ProjectView({
         </section>
       )}
 
-      {project.sensorPreview && (
+      {currentPageIndex === 0 && project.sensorPreview && (
         <SensorPreview key={project.id} thermometer={project.sensorPreview === "thermistor"} />
       )}
 
-      {project.kit && <LessonKit kit={project.kit} />}
+      {currentPageIndex === 0 && project.kit && <LessonKit kit={project.kit} />}
 
       {/* Hardware Setup */}
       {sections.hardware && (

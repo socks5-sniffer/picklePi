@@ -12,11 +12,29 @@ test("photo to project and two-screen build path", async ({page}) => {
   await expect(page.getByRole("dialog").getByRole("img")).toBeVisible();
   await page.getByRole("dialog").getByText("Mirror Mitts").click();
   await expect(main.getByRole("heading", {name:"Mirror Mitts"})).toBeVisible();
+  await expect(main.getByText(/Page 1 of 7/)).toBeVisible();
   await main.getByText("Could we use an ESP32?").click();
   await expect(main.getByText(/Pick an S3/)).toBeVisible();
+  await main.getByRole("button", {name: "Next", exact: true}).first().click();
+  await expect(main.getByRole("heading", {name: "Hardware Setup"})).toBeVisible();
+  await main.getByRole("button", {name: "Next", exact: true}).first().click();
+  await expect(main.getByRole("heading", {name: "The Code"})).toBeVisible();
   await page.getByRole("button", {name:"Expansion pack", exact:true}).click();
   await main.getByText("Two-Screen Tile Team").click();
   await expect(main.getByText("TFT · × 2")).toBeVisible();
+});
+
+test("Pi Setup guide toggles install modes and opens troubleshooting without overflow", async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  const main = page.getByRole("main");
+  await main.getByRole("button", {name: "Set up your Pi"}).click();
+  await expect(main.getByRole("heading", {name: "Pi Setup"})).toBeVisible();
+  await main.getByRole("button", {name: "Install by project group"}).click();
+  await expect(main.getByText(/Tiny ST7789 TFT Screens/)).toBeVisible();
+  await main.getByText(/externally-managed-environment/).click();
+  await expect(main.getByText(/terminal prompt starts with/)).toBeVisible();
+  expect(await main.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
 });
 
 test("expansion shelves fit a phone and expose all remixes, shopping and firmware notes", async ({page}) => {

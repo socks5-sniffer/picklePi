@@ -4,8 +4,10 @@ import {
   availableSections,
   clampPageIndex,
   getLessonPage,
+  getLessonPages,
   stepProgress,
 } from "../src/lib/learning";
+import { curriculum } from "../src/data/curriculum";
 import type { ProjectContent } from "../src/types";
 
 const content: ProjectContent = {
@@ -81,4 +83,17 @@ test("bounds step progress and does not mark an empty list complete", () => {
     widthClass: "w-full",
   });
   assert.equal(stepProgress(1, 2).widthClass, "w-6/12");
+});
+
+test("every project across all 45 levels resolves to the standard 7-page guided flow", () => {
+  assert.equal(curriculum.length, 45);
+  for (const project of curriculum) {
+    assert.ok(project.content, `${project.id} must have content`);
+    const pages = getLessonPages(project.id, project.content);
+    assert.equal(pages.length, 7, `${project.id} should have 7 pages`);
+    assert.ok(
+      pages.some((page) => page.id.includes("troubleshooting")),
+      `${project.id} should have a troubleshooting page for the Help shortcut`,
+    );
+  }
 });

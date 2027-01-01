@@ -96,3 +96,34 @@
   .parts-grid span { padding: 10px; overflow-wrap: anywhere; }
   .winter-link { padding: 14px; }
 }
+
+.setup-view { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+.setup-lead { color: var(--muted); font-size: 14px; line-height: 1.65; border-left: 3px solid var(--accent); padding-left: 14px; }
+.setup-lead strong { color: var(--ink); }
+.setup-status { min-height: 1.25em; font-size: 13px; color: var(--accent); margin: -8px 0; }
+.setup-view .stage-filters button { font-size: 14px; padding: 10px 14px; }
+.setup-view .stage-filters button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.setup-group-list { display: grid; gap: 16px; }
+.setup-subgroup { display: grid; gap: 10px; align-content: start; }
+.setup-subgroup h3 { font-size: 16px; font-weight: 650; color: var(--ink); }
+.setup-cmd { margin: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--color-slate-950); }
+.setup-cmd-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; background: var(--panel-soft); border-bottom: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.setup-cmd-bar figcaption { font-weight: 600; color: var(--ink); }
+.setup-copy-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; min-block-size: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.setup-copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+.setup-cmd pre { margin: 0; padding: 14px; overflow-x: auto; font-size: 13px; line-height: 1.55; color: var(--color-slate-200); }
+.setup-cmd code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.setup-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+.setup-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+.setup-table caption { padding: 10px 14px; text-align: left; font-size: 12px; color: var(--muted); background: var(--panel-soft); border-bottom: 1px solid var(--line); }
+.setup-table th, .setup-table td { padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.setup-table thead th { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); background: var(--panel-soft); }
+.setup-table tbody th { font-weight: 650; color: var(--accent); white-space: nowrap; }
+.setup-table tbody tr:last-child th, .setup-table tbody tr:last-child td { border-bottom: 0; }
+.setup-snags { display: grid; gap: 10px; }
+.setup-snags details { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--panel-soft); }
+.setup-snags summary { color: var(--ink); }
+.setup-snags details[open] summary { color: var(--accent); }
+.setup-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.setup-actions button { display: inline-flex; align-items: center; gap: 8px; }
+.setup-inline-link { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }

@@ -9,6 +9,7 @@ import Sidebar from "./components/Sidebar";
 import LabNotebookModal from "./components/LabNotebookModal";
 import LandingView from "./components/LandingView";
 
+const SetupView = lazy(() => import("./components/SetupView"));
 const WinterView = lazy(() => import("./components/WinterView"));
 const ProjectView = lazy(() => import("./components/ProjectView"));
 const ProgressTracker = lazy(() => import("./components/ProgressTracker"));
@@ -170,6 +171,12 @@ export default function App() {
                   onNavigate={navigate}
                 />
               )}
+              {activeTab === "setup" && (
+                <SetupView
+                  onNavigate={navigate}
+                  onStartProject={() => openProject(curriculum[0].id)}
+                />
+              )}
               {activeTab === "expansion" && (
                 <WinterView onSelectProject={openProject} progress={progress} />
               )}
@@ -180,6 +187,7 @@ export default function App() {
                   status={progress.projectStatuses[activeProject.id]}
                   isLocked={false}
                   onComplete={() => setProjectToComplete(activeProject)}
+                  onOpenSetup={() => navigate("setup")}
                 />
               )}
               {activeTab === "progress" && (

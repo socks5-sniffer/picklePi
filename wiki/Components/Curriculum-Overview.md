@@ -32,11 +32,11 @@ picklePi has **45 guided projects**. Choose any starting point. Levels 16–45 m
 | 31–40 | Analog arcade and kitchen table science | Read joysticks, compare shadows and test insulation |
 | 41–45 | Cardboard engineering | Count tickets, time a toy sled and measure depth |
 
-Each expansion project has a single page, a badge, a parts list with photos and an ESP32 porting note. The scripts target Raspberry Pi OS. The ESP32 guide has a separate MicroPython example.
+Each expansion project follows the same seven-page guided flow as Levels 1–13, plus a parts list with photos and an ESP32 porting note. The scripts target Raspberry Pi OS. The ESP32 guide has a separate MicroPython example.
 
 ## 📚 How Each Lesson Is Structured
 
-Levels 1–13 are split into **seven standard pages** that you can navigate using the page tabs inside the app, while the Sensor lab projects (Levels 14–15) present the same seven sections on a single scrollable page alongside an interactive sensor preview.
+All 45 lessons use the same **seven standard pages** (`Project Overview` → `Hardware Setup` → `The Code` → `Code Walkthrough` → `Concept Deep Dive` → `Experiment Mode` → `Troubleshooting`) with Previous / Next, page numbers, and a quick Help shortcut. Sensor lab projects (Levels 14–15) include an interactive voltage-divider simulator on Page 1, and Expansion pack projects (Levels 16–45) include a photo parts list on Page 1.
 
 ### 1. 📋 Project Overview
 The "why" and "what" behind the build. Sets the scene, explains the real-world application, lists the core concepts covered, shows the difficulty rating, and gives an estimated build time.

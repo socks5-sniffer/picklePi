@@ -26,7 +26,8 @@ const screenHelp = [
   { issue: "Part of the picture is missing or upside down", solution: "Some 240-row panels start at a different row. Try y_offset=0 instead of 80. For an upside-down picture, change rotation from 180 to 0." },
 ];
 
-const setup = `from time import sleep
+const setup = `# Shared ST7789 SPI display setup (240x240 pixels)
+from time import sleep
 import board
 from digitalio import DigitalInOut
 from adafruit_rgb_display import st7789
@@ -35,10 +36,16 @@ from PIL import Image, ImageDraw
 spi = board.SPI()
 
 def screen(select, data, reset):
+    """Create an ST7789 display object on the shared SPI bus."""
     return st7789.ST7789(
-        spi, cs=DigitalInOut(select), dc=DigitalInOut(data),
-        rst=DigitalInOut(reset), width=240, height=240,
-        y_offset=80, rotation=180
+        spi,
+        cs=DigitalInOut(select),
+        dc=DigitalInOut(data),
+        rst=DigitalInOut(reset),
+        width=240,
+        height=240,
+        y_offset=80,
+        rotation=180,
     )
 
 panel = screen(board.D5, board.D25, board.D24)`;
@@ -55,39 +62,61 @@ export const winterDisplays: Project[] = [
         warnings, steps: [...screenSteps, yellow, ...runSteps(), "Press and hold the button. The sun should turn into a crescent once. Release and press again for daylight."],
         explanation: "The switch sends a single bit. The Pi uses it to choose a whole scene and sends the finished image through SPI.",
       },
-      code: `from gpiozero import Button
+      code: `"""
+Level 26: Snow Cabin Postcard — Toggle a day/night scene on an ST7789 display.
+"""
+
+from gpiozero import Button
 ${setup}
 
-def postcard(night):
-    card = Image.new("RGB", (240, 240), "#101939" if night else "#73cefa")
+def draw_postcard(night):
+    """Draw the cabin scene in memory and push it to the TFT."""
+    sky_color = "#101939" if night else "#73cefa"
+    card = Image.new("RGB", (240, 240), sky_color)
     pen = ImageDraw.Draw(card)
+
+    # Sun or crescent moon in the upper right
     pen.ellipse((166, 26, 212, 72), fill="#ffe692")
     if night:
         pen.ellipse((154, 18, 200, 64), fill="#101939")
-        for x, y in [(25, 32), (75, 68), (99, 18), (142, 53), (210, 95)]:
-            pen.ellipse((x, y, x+3, y+3), fill="white")
+        stars = [(25, 32), (75, 68), (99, 18), (142, 53), (210, 95)]
+        for x, y in stars:
+            pen.ellipse((x, y, x + 3, y + 3), fill="white")
+
+    # Snow ground, cabin walls, roof, window, and door
     pen.rectangle((0, 165, 239, 239), fill="#d8efff")
     pen.rectangle((62, 125, 178, 195), fill="#8c4635")
     pen.polygon([(42, 130), (120, 70), (198, 130)], fill="white")
-    pen.rectangle((82, 145, 109, 172), fill="gold" if night else "#213251")
+    window_color = "gold" if night else "#213251"
+    pen.rectangle((82, 145, 109, 172), fill=window_color)
     pen.rectangle((128, 146, 157, 195), fill="#492836")
+
     panel.image(card)
 
+# Read the yellow button on GPIO 16 and flip between day and night on each press
 with Button(16, bounce_time=0.04) as key:
-    idle = key.is_pressed
-    held = night = False
-    postcard(night)
+    idle_state = key.is_pressed
+    was_pressed = False
+    night = False
+
+    draw_postcard(night)
     print("Daylight! Press for moonlight.")
-    while True:
-        down = key.is_pressed != idle
-        if down and not held:
-            night = not night
-            postcard(night)
-        held = down
-        sleep(0.02)`,
+
+    try:
+        while True:
+            is_down = key.is_pressed != idle_state
+            if is_down and not was_pressed:
+                night = not night
+                draw_postcard(night)
+            was_pressed = is_down
+            sleep(0.02)
+    except KeyboardInterrupt:
+        print("\\nStopped.")`,
       codeWalkthrough: [
-        { section: "Paint from the sky forward", explanation: "Pixels start at (0, 0) in the top left. A sky-colored circle hides part of the moon. Draw the door last so the wall cannot cover it." },
-        { section: "Make a long press count once", explanation: "Only the transition from released to pressed flips night. Holding the button leaves the picture alone." },
+        { section: "SPI Screen Setup", explanation: "`screen()` opens the 240×240 ST7789 display using CS on GPIO 5, DC on GPIO 25, and RESET on GPIO 24." },
+        { section: "Paint from the sky forward", explanation: "Pixels start at `(0, 0)` in the top left. A sky-colored circle hides part of the moon. Draw the door last so the wall cannot cover it." },
+        { section: "Make a long press count once", explanation: "Comparing `is_down` with `was_pressed` flips `night` only on the moment the button is pressed, so holding it down will not flicker the screen." },
+        { section: "Clean Exit", explanation: "Pressing Ctrl+C exits the loop cleanly while the `with` block releases GPIO 16." },
       ],
       conceptDeepDive: { hardware: "CS tells this panel to listen. DC distinguishes commands from picture data.", software: "Pillow builds the whole picture in memory. panel.image sends it in one update.", connection: "The panel keeps the last picture while the Pi waits for another press." },
       experimentMode: { tweak: "Move the cabin window ten pixels to the left.", logic: "Cycle through morning, afternoon and night using a counter modulo three.", creative: "Exchange hand-drawn postcards and program each other’s designs." },
@@ -108,41 +137,63 @@ with Button(16, bounce_time=0.04) as key:
           ...runSteps(" and I²C"), "Tip the paddle along one axis at a time. Steer the white puck into the gold ring and watch the ring move."],
         explanation: "At rest, the sensor measures gravity along its axes. Tilting the board changes the share measured along X and Y.",
       },
-      code: `import busio
+      code: `"""
+Level 27: Tilt the Ice Pond — Steer a snowball across an ST7789 screen with an ADXL345.
+"""
+
+import busio
 import adafruit_adxl34x
 ${setup}
 
+# Connect to the ADXL345 accelerometer over I2C and record flat rest values
 sensor = adafruit_adxl34x.ADXL345(busio.I2C(board.SCL, board.SDA))
-x0, y0, _ = sensor.acceleration
+rest_x, rest_y, _ = sensor.acceleration
+
+# Four target rings around the corners of the pond
 targets = [(55, 55), (185, 55), (185, 185), (55, 185)]
-x = y = 120
+puck_x = 120
+puck_y = 120
 score = 0
 
 def slide(position, tilt):
+    """Move the puck along one axis, ignoring tiny hand wobble."""
     if abs(tilt) < 0.45:
         return position
-    return max(10, min(229, position + round(tilt * 2)))
+    moved = position + round(tilt * 2)
+    return max(10, min(229, moved))
 
 print("Steer the snowball into each ring.")
-while True:
-    ax, ay, _ = sensor.acceleration
-    x = slide(x, ax - x0)
-    y = slide(y, y0 - ay)
-    tx, ty = targets[score % len(targets)]
-    if (x - tx)**2 + (y - ty)**2 <= 14**2:
-        score += 1
-        print("Rings:", score)
-        tx, ty = targets[score % len(targets)]
-    ice = Image.new("RGB", (240, 240), "#0b465c")
-    pen = ImageDraw.Draw(ice)
-    pen.ellipse((tx-21, ty-21, tx+21, ty+21), outline="gold", width=4)
-    pen.ellipse((x-7, y-7, x+7, y+7), fill="white")
-    pen.text((92, 8), f"Rings {score}", fill="white")
-    panel.image(ice)
-    sleep(0.04)`,
+
+try:
+    while True:
+        # Read tilt relative to the starting flat position
+        accel_x, accel_y, _ = sensor.acceleration
+        puck_x = slide(puck_x, accel_x - rest_x)
+        puck_y = slide(puck_y, rest_y - accel_y)
+
+        # Check if the puck reached the current gold ring
+        target_x, target_y = targets[score % len(targets)]
+        distance_sq = (puck_x - target_x) ** 2 + (puck_y - target_y) ** 2
+        if distance_sq <= 14 ** 2:
+            score += 1
+            print("Rings:", score)
+            target_x, target_y = targets[score % len(targets)]
+
+        # Draw the updated ice pond frame
+        ice = Image.new("RGB", (240, 240), "#0b465c")
+        pen = ImageDraw.Draw(ice)
+        pen.ellipse((target_x - 21, target_y - 21, target_x + 21, target_y + 21), outline="gold", width=4)
+        pen.ellipse((puck_x - 7, puck_y - 7, puck_x + 7, puck_y + 7), fill="white")
+        pen.text((92, 8), f"Rings {score}", fill="white")
+        panel.image(ice)
+        sleep(0.04)
+except KeyboardInterrupt:
+    print("\\nStopped.")`,
       codeWalkthrough: [
-        { section: "Give the paddle a neutral position", explanation: "The first reading becomes the center. Ignore changes under 0.45 m/s² so a tiny wobble cannot send the puck across the pond." },
-        { section: "Score a ring", explanation: "Compare squared distance to the squared target radius. Moving the target immediately prevents repeat scores." },
+        { section: "I²C & SPI Together", explanation: "The accelerometer talks over I²C (`board.SCL`/`board.SDA`) while the display uses SPI, so both buses run side by side." },
+        { section: "Give the paddle a neutral position", explanation: "The first reading (`rest_x`, `rest_y`) becomes the center. `slide()` ignores changes under `0.45 m/s²` so a tiny wobble cannot send the puck across the pond." },
+        { section: "Score a ring", explanation: "Compare squared distance to the squared target radius (`14 ** 2`). Moving to the next target immediately prevents repeat scores." },
+        { section: "Redrawing Each Frame", explanation: "Each loop builds a fresh 240×240 image and sends it to the screen about 25 times per second (`sleep(0.04)`)." },
       ],
       conceptDeepDive: { hardware: "This Keyes breakout exposes a four-wire I²C header beside the longer header.", software: "The slide function limits the center to a safe rectangle so every part of the puck stays visible.", connection: "Each frame borrows two accelerometer readings to decide how far the puck moves." },
       experimentMode: { tweak: "Try a tilt multiplier of 1 or 3 and compare steering.", logic: "Count rim touches when x or y first reaches 10 or 229.", creative: "Draw a course on paper, then replace the four targets with your route." },
@@ -168,50 +219,70 @@ while True:
           ...runSteps(" and 1-Wire"), "Collect ten room readings. Gently hold the black sensor body for 20 seconds, then release. Watch the line rise and drift back."],
         explanation: "The Pi reads temperature digitally. The graph places the newest sample on the right once the history fills up.",
       },
-      code: `from glob import glob
+      code: `"""
+Level 28: Warm Hands Plotter — Plot a rolling DS18B20 temperature graph on the TFT.
+"""
+
+from glob import glob
 from pathlib import Path
 from collections import deque
 ${setup}
 
 def read_celsius():
+    """Read the 1-Wire DS18B20 temperature file, or return None on an error."""
     try:
-        file = glob('/sys/bus/w1/devices/28-*/w1_slave')[0]
-        lines = Path(file).read_text().splitlines()
+        device_file = glob('/sys/bus/w1/devices/28-*/w1_slave')[0]
+        lines = Path(device_file).read_text().splitlines()
         if lines[0].endswith("YES") and "t=" in lines[1]:
-            return int(lines[1].split("t=")[1]) / 1000
+            millidegrees = int(lines[1].split("t=")[1])
+            return millidegrees / 1000
     except (OSError, IndexError, ValueError):
         pass
     return None
 
+# Remember the 50 most recent readings
 history = deque(maxlen=50)
-while True:
-    temp = read_celsius()
-    chart = Image.new("RGB", (240, 240), "#0b2536")
-    pen = ImageDraw.Draw(chart)
-    label = "Check probe" if temp is None else f"{temp:.1f} C"
-    print(label)
-    pen.text((28, 10), "Warm hands    " + label, fill="white")
-    for mark in (10, 20, 30, 40):
-        y = 210 - (mark - 10) * 6
-        pen.line((28, y, 224, y), fill="#34596c")
-        pen.text((5, y-5), str(mark), fill="white")
-    history.append(temp)
-    previous = None
-    for i, value in enumerate(history):
-        if value is None:
-            previous = None
-            continue
-        x = 28 + 4*i
-        y = 210 - round((max(10, min(40, value)) - 10) * 6)
-        if previous:
-            pen.line([previous, (x, y)], fill="#55efc4", width=2)
-        pen.ellipse((x-2, y-2, x+2, y+2), fill="gold")
-        previous = (x, y)
-    panel.image(chart)
-    sleep(1)`,
+
+try:
+    while True:
+        temp = read_celsius()
+        chart = Image.new("RGB", (240, 240), "#0b2536")
+        pen = ImageDraw.Draw(chart)
+
+        label = "Check probe" if temp is None else f"{temp:.1f} C"
+        print(label)
+        pen.text((28, 10), "Warm hands    " + label, fill="white")
+
+        # Draw horizontal reference lines for 10, 20, 30, and 40 °C
+        for mark in (10, 20, 30, 40):
+            y = 210 - (mark - 10) * 6
+            pen.line((28, y, 224, y), fill="#34596c")
+            pen.text((5, y - 5), str(mark), fill="white")
+
+        # Append the new reading and plot the connected curve
+        history.append(temp)
+        previous_point = None
+        for index, value in enumerate(history):
+            if value is None:
+                previous_point = None
+                continue
+            x = 28 + 4 * index
+            clamped = max(10, min(40, value))
+            y = 210 - round((clamped - 10) * 6)
+            if previous_point:
+                pen.line([previous_point, (x, y)], fill="#55efc4", width=2)
+            pen.ellipse((x - 2, y - 2, x + 2, y + 2), fill="gold")
+            previous_point = (x, y)
+
+        panel.image(chart)
+        sleep(1)
+except KeyboardInterrupt:
+    print("\\nStopped.")`,
       codeWalkthrough: [
-        { section: "Read the checksum first", explanation: "Linux reports YES when the integrity check passes. Divide the temperature in thousandths of a degree by 1,000. A missing sensor or failed check leaves a gap." },
-        { section: "Scale the graph", explanation: "The chart covers 10 to 40 °C at six pixels per degree. Numbers outside that range keep their true text value while the graph stops at its edge." },
+        { section: "Read the checksum first", explanation: "Linux reports `YES` on the first line when the 1-Wire integrity check passes. Dividing the `t=` number by `1000` gives degrees Celsius. A missing sensor returns `None` and leaves a gap." },
+        { section: "Rolling History with deque", explanation: "`deque(maxlen=50)` automatically drops the oldest temperature as new readings arrive, keeping the chart scrolling." },
+        { section: "Scale the graph", explanation: "The chart covers `10` to `40 °C` at six pixels per degree. Readings outside that range still print their true text value while the plotted dot stays inside the frame." },
+        { section: "Clean Exit", explanation: "Press Ctrl+C to stop the one-second sampling loop cleanly." },
       ],
       conceptDeepDive: { hardware: "A pull-up returns the shared data wire to its high state between pulses.", software: "A deque with a maximum length discards the oldest point automatically.", connection: "The chart spaces samples evenly. Each interval includes sensor conversion and drawing time plus a one-second pause." },
       experimentMode: { tweak: "Compare five seconds and twenty seconds of warming.", logic: "Use a different dot color when a reading is lower than the last.", creative: "Hide the sensor behind cardboard and ask a partner to narrate the graph." },
@@ -226,47 +297,67 @@ while True:
     content: {
       overview: { description: "Spin the dial to grow six matching branches. Click the shaft to change the ink. Trade places and see who can reproduce a partner’s snowflake.", concepts: ["Radians", "Rotational symmetry", "Counting steps"], difficulty: 4, estimatedTime: "45 mins" },
       hardwareSetup: { warnings, steps: [...screenSteps, encoder, ...runSteps(), "Turn the knob slowly. All six branch pairs should grow together. Click for a new color."], explanation: "The encoder reports how far you turned. Its push switch can change the ink without changing branch length." },
-      code: `from gpiozero import RotaryEncoder, Button
+      code: `"""
+Level 29: Snowflake Studio — Grow a six-arm snowflake with a rotary encoder.
+"""
+
+from gpiozero import RotaryEncoder, Button
 from math import cos, sin, tau
 ${setup}
 
 def point(origin, angle, length):
+    """Find the end coordinates of a line given a start point, angle, and length."""
     x, y = origin
-    return (x + round(length*cos(angle)), y + round(length*sin(angle)))
+    end_x = x + round(length * cos(angle))
+    end_y = y + round(length * sin(angle))
+    return (end_x, end_y)
 
-def snowflake(size, ink):
+def draw_snowflake(branch_size, ink):
+    """Draw six symmetric arms and push the image to the display."""
     frame = Image.new("RGB", (240, 240), "#132348")
     pen = ImageDraw.Draw(frame)
     center = (120, 120)
+
     for arm in range(6):
         angle = arm * tau / 6
         pen.line([center, point(center, angle, 104)], fill=ink, width=4)
         for radius in (42, 68):
             root = point(center, angle, radius)
             for side in (-1, 1):
-                tip = point(root, angle + side*tau/8, size)
+                tip = point(root, angle + side * tau / 8, branch_size)
                 pen.line([root, tip], fill=ink, width=3)
+
     panel.image(frame)
 
 inks = ["white", "gold", "#75efde", "#ff91ad"]
 print("Turn to grow branches. Click to change color.")
-with RotaryEncoder(17, 27, max_steps=16) as dial, Button(22, bounce_time=0.05) as key:
-    color = 0
-    held = False
-    last = None
-    while True:
-        down = key.is_pressed
-        if down and not held:
-            color = (color + 1) % len(inks)
-        held = down
-        design = (20 + dial.steps, inks[color])
-        if design != last:
-            snowflake(*design)
-            last = design
-        sleep(0.02)`,
+
+with RotaryEncoder(17, 27, max_steps=16) as dial, Button(22, bounce_time=0.05) as click_button:
+    color_index = 0
+    was_pressed = False
+    last_design = None
+
+    try:
+        while True:
+            is_down = click_button.is_pressed
+            if is_down and not was_pressed:
+                color_index = (color_index + 1) % len(inks)
+            was_pressed = is_down
+
+            # Only redraw when the size or ink actually changes
+            design = (20 + dial.steps, inks[color_index])
+            if design != last_design:
+                draw_snowflake(*design)
+                last_design = design
+
+            sleep(0.02)
+    except KeyboardInterrupt:
+        print("\\nStopped.")`,
       codeWalkthrough: [
-        { section: "Repeat a branch six times", explanation: "tau is one full turn in radians. Each arm starts one sixth of a turn after the last. A pair of smaller lines points to either side." },
-        { section: "Redraw only on change", explanation: "The pair of length and color uniquely describes a picture. Checking it against last avoids sending identical frames." },
+        { section: "Polar Coordinates", explanation: "`point()` converts an angle and length into screen `(x, y)` coordinates using `cos` and `sin`." },
+        { section: "Repeat a branch six times", explanation: "`tau` is one full turn in radians. Each arm starts one sixth of a turn after the last, with matching side branches pointing left and right." },
+        { section: "Redraw only on change", explanation: "Comparing `(branch_size, ink)` against `last_design` avoids re-sending identical frames when the dial is still." },
+        { section: "Clean Exit", explanation: "The `with` block closes the rotary encoder and push button cleanly when you press Ctrl+C." },
       ],
       conceptDeepDive: { hardware: "CLK and DT change at slightly different times, revealing direction. SW reads the click separately.", software: "Sine and cosine turn length and angle into changes in screen coordinates.", connection: "The dial can move 16 steps either side of zero in this script, giving branch lengths from 4 to 36 pixels." },
       experimentMode: { tweak: "Change both sixes in the arm loop to eight.", logic: "Make the second pair of side branches half as long.", creative: "Choose two colors and alternate them between odd and even arms." },
@@ -287,58 +378,94 @@ with RotaryEncoder(17, 27, max_steps=16) as dial, Button(22, bounce_time=0.05) a
           encoder, yellow, ...runSteps(), "Start at the top left. The artist turns to move the gold border and clicks to toggle a square. The caller presses yellow to check. A match deals a fresh board. Swap jobs after each round."],
         explanation: "Both panels receive the same clock and data. Each listens only when its own CS signal selects it. Separate reset wires keep the second panel from resetting the first.",
       },
-      code: `from random import sample
+      code: `"""
+Level 30: Two-Screen Tile Team — A two-player puzzle across two SPI displays.
+"""
+
+from random import sample
 from gpiozero import RotaryEncoder, Button
 ${setup}
-artist = screen(board.D6, board.D23, board.D12)
 
-def draw(display, tiles, cursor, label):
+# Second display shares the SPI bus with its own CS, DC, and RESET pins
+artist_screen = screen(board.D6, board.D23, board.D12)
+
+def draw_board(display, tiles, cursor, label):
+    """Draw a 4x4 grid of tiles and an optional gold cursor on one screen."""
     frame = Image.new("RGB", (240, 240), "#11243b")
     pen = ImageDraw.Draw(frame)
     pen.text((22, 8), label, fill="white")
-    for i in range(16):
-        x = 22 + (i % 4) * 50
-        y = 29 + (i // 4) * 50
-        pen.rectangle((x, y, x+44, y+44),
-                      fill="#6af0df" if i in tiles else "#29435e",
-                      outline="gold" if i == cursor else "#385674", width=3)
+
+    for index in range(16):
+        col = index % 4
+        row = index // 4
+        x = 22 + col * 50
+        y = 29 + row * 50
+        fill_color = "#6af0df" if index in tiles else "#29435e"
+        border_color = "gold" if index == cursor else "#385674"
+        pen.rectangle((x, y, x + 44, y + 44), fill=fill_color, outline=border_color, width=3)
+
     display.image(frame)
 
-target = set(sample(range(16), 5))
-tiles = set()
+# Pick 5 random tiles for the first secret constellation
+target_tiles = set(sample(range(16), 5))
+artist_tiles = set()
 wins = 0
 message = "Copy five tiles"
+
 print("Caller sees the target. Artist turns and clicks.")
-with RotaryEncoder(17, 27, max_steps=0) as dial, Button(22, bounce_time=0.05) as ink, Button(16, bounce_time=0.05) as check:
-    idle = check.is_pressed
-    drawing = checking = False
-    last = None
-    draw(panel, target, None, "Caller / describe this")
-    while True:
-        cursor = dial.steps % 16
-        mark, test = ink.is_pressed, check.is_pressed != idle
-        if mark and not drawing:
-            tiles.symmetric_difference_update({cursor})
-            message = "Ready to check?"
-        if test and not checking:
-            if tiles == target:
-                wins += 1
-                tiles.clear()
-                target = set(sample(range(16), 5))
-                message = f"Matched! Wins {wins}"
-                draw(panel, target, None, "New round / swap roles")
-            else:
-                message = f"{len(tiles ^ target)} tiles differ"
-            print(message)
-        drawing, checking = mark, test
-        state = (cursor, frozenset(tiles), message)
-        if state != last:
-            draw(artist, tiles, cursor, message)
-            last = state
-        sleep(0.02)`,
+
+with RotaryEncoder(17, 27, max_steps=0) as dial, \\
+     Button(22, bounce_time=0.05) as toggle_button, \\
+     Button(16, bounce_time=0.05) as check_button:
+    idle_check = check_button.is_pressed
+    was_toggling = False
+    was_checking = False
+    last_state = None
+
+    # Show the secret pattern on the Caller's screen
+    draw_board(panel, target_tiles, None, "Caller / describe this")
+
+    try:
+        while True:
+            cursor = dial.steps % 16
+            is_toggling = toggle_button.is_pressed
+            is_checking = check_button.is_pressed != idle_check
+
+            # Artist clicks the encoder shaft to flip the highlighted tile
+            if is_toggling and not was_toggling:
+                artist_tiles.symmetric_difference_update({cursor})
+                message = "Ready to check?"
+
+            # Caller presses the yellow button to compare the two boards
+            if is_checking and not was_checking:
+                if artist_tiles == target_tiles:
+                    wins += 1
+                    artist_tiles.clear()
+                    target_tiles = set(sample(range(16), 5))
+                    message = f"Matched! Wins {wins}"
+                    draw_board(panel, target_tiles, None, "New round / swap roles")
+                else:
+                    difference = len(artist_tiles ^ target_tiles)
+                    message = f"{difference} tiles differ"
+                print(message)
+
+            was_toggling = is_toggling
+            was_checking = is_checking
+
+            # Update the Artist screen only when the cursor, tiles, or status changes
+            state = (cursor, frozenset(artist_tiles), message)
+            if state != last_state:
+                draw_board(artist_screen, artist_tiles, cursor, message)
+                last_state = state
+
+            sleep(0.02)
+    except KeyboardInterrupt:
+        print("\\nStopped.")`,
       codeWalkthrough: [
-        { section: "Find a tile", explanation: "Cells run from 0 to 15 across four rows. Remainder by four gives a column, integer division by four gives a row. Turning left from zero wraps to 15." },
-        { section: "Compare two pictures", explanation: "Each set contains the lit cell numbers. Toggling adds an absent number or removes a present one. The ^ operator finds squares lit on exactly one screen." },
+        { section: "Two Screens on One SPI Bus", explanation: "`panel` (Caller) and `artist_screen` (Artist) share SPI clock and data, while separate `CS` pins let the Pi update one screen without disturbing the other." },
+        { section: "Find a tile", explanation: "Cells run from `0` to `15` across four rows. `index % 4` gives the column, `index // 4` gives the row, and `dial.steps % 16` wraps around smoothly." },
+        { section: "Compare two pictures", explanation: "Each set holds the lit tile numbers. `symmetric_difference_update` flips one tile on or off, and `artist_tiles ^ target_tiles` counts how many tiles still differ." },
+        { section: "Clean Exit", explanation: "Press Ctrl+C to finish the match and release the encoder and buttons cleanly." },
       ],
       conceptDeepDive: { hardware: "One SPI bus carries both pictures in turn. The driver controls two ordinary GPIO pins as separate chip selects.", software: "Each player has a different view of the same round. Only a correct check draws a fresh secret.", connection: "The Pi can send just the artist’s picture while the caller’s panel holds its pattern." },
       experimentMode: { tweak: "Try three secret tiles first, then seven. Update both sample calls and the opening message.", logic: "Track how many checks the team needs before each match.", creative: "Play without numbers. Invent directions such as north of the campfire or two steps toward sunrise." },

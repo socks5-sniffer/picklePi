@@ -1,4 +1,105 @@
-import { PageContent, ProjectContent } from "../types";
+import { Page, PageContent, ProjectContent } from "../types";
+
+const emptyOverview = (content: ProjectContent): PageContent["overview"] => ({
+  description: "",
+  concepts: [],
+  difficulty: content.overview.difficulty,
+  estimatedTime: "",
+});
+
+const emptyPage = (content: ProjectContent): PageContent => ({
+  overview: emptyOverview(content),
+  hardwareSetup: { warnings: [], steps: [], explanation: "" },
+  code: "",
+  codeWalkthrough: [],
+  conceptDeepDive: { hardware: "", software: "", connection: "" },
+  experimentMode: { tweak: "", logic: "", creative: "" },
+  troubleshooting: [],
+});
+
+/**
+ * Returns the ordered pages for any project. Projects authored without an
+ * explicit `pages` array (Levels 14–45) are split into the exact same seven
+ * guided pages as Levels 1–13 so navigation is uniform across all 45 lessons.
+ */
+export function getLessonPages(
+  projectId: string,
+  content: ProjectContent,
+): Page[] {
+  if (content.pages && content.pages.length > 0) {
+    return content.pages;
+  }
+
+  const candidates: Array<{
+    id: string;
+    title: string;
+    content: PageContent;
+    include: boolean;
+  }> = [
+    {
+      id: `${projectId}-overview`,
+      title: "Project Overview",
+      content: { ...emptyPage(content), overview: content.overview },
+      include: Boolean(content.overview.description),
+    },
+    {
+      id: `${projectId}-hardware`,
+      title: "Hardware Setup",
+      content: { ...emptyPage(content), hardwareSetup: content.hardwareSetup },
+      include: availableSections(content).hardware,
+    },
+    {
+      id: `${projectId}-code`,
+      title: "The Code",
+      content: { ...emptyPage(content), code: content.code },
+      include: availableSections(content).code,
+    },
+    {
+      id: `${projectId}-walkthrough`,
+      title: "Code Walkthrough",
+      content: {
+        ...emptyPage(content),
+        codeWalkthrough: content.codeWalkthrough,
+      },
+      include: availableSections(content).walkthrough,
+    },
+    {
+      id: `${projectId}-deepdive`,
+      title: "Concept Deep Dive",
+      content: {
+        ...emptyPage(content),
+        conceptDeepDive: content.conceptDeepDive,
+      },
+      include: availableSections(content).deepDive,
+    },
+    {
+      id: `${projectId}-experiments`,
+      title: "Experiment Mode",
+      content: {
+        ...emptyPage(content),
+        experimentMode: content.experimentMode,
+      },
+      include: availableSections(content).experiments,
+    },
+    {
+      id: `${projectId}-troubleshooting`,
+      title: "Troubleshooting",
+      content: {
+        ...emptyPage(content),
+        troubleshooting: content.troubleshooting,
+      },
+      include: availableSections(content).troubleshooting,
+    },
+  ];
+
+  return candidates
+    .filter((page) => page.include)
+    .map(({ id, title, content: pageContent }) => ({
+      id,
+      title,
+      content: pageContent,
+    }));
+}
 
 /** A project without pages still has a complete, usable lesson. */
 export function getLessonPage(

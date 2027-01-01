@@ -3998,11 +3998,19 @@
         ],
         "explanation": "Pressing the pad lowers its resistance. More of the supply voltage appears across the fixed resistor, raising the CH0 reading."
       },
-      "code": "from gpiozero import MCP3008\nfrom time import sleep\n\nthreshold = 0.50\nwith MCP3008(channel=0) as pad:\n    while True:\n        reading = pad.value\n        state = \"Pressed\" if reading >= threshold else \"Released\"\n        print(f\"{reading:.3f}  {state}\")\n        sleep(0.2)",
+      "code": "\"\"\"\nLevel 14: Pressure Pad — Read a force-sensitive resistor with an MCP3008.\n\"\"\"\n\nfrom gpiozero import MCP3008\nfrom time import sleep\n\n# Readings at or above this value count as a press (0.0 to 1.0)\nthreshold = 0.50\n\n# Connect the MCP3008 analog-to-digital converter on channel 0\nwith MCP3008(channel=0) as pad:\n    try:\n        while True:\n            reading = pad.value\n            if reading >= threshold:\n                state = \"Pressed\"\n            else:\n                state = \"Released\"\n            print(f\"{reading:.3f}  {state}\")\n            sleep(0.2)\n    except KeyboardInterrupt:\n        pass",
       "codeWalkthrough": [
         {
+          "section": "Setup & Threshold",
+          "explanation": "`MCP3008(channel=0)` reads the voltage divider on channel 0 as a number between `0.0` and `1.0`. `threshold` sets the dividing line between released and pressed."
+        },
+        {
           "section": "Find your trigger point",
-          "explanation": "Record the reading with your hand off the pad, then again at a comfortable press. Set threshold halfway between the two readings and rerun the script."
+          "explanation": "Record the reading with your hand off the pad, then again at a comfortable press. Set `threshold` halfway between the two readings and rerun the script."
+        },
+        {
+          "section": "Main Loop & Clean Exit",
+          "explanation": "The `while True` loop checks the pad five times a second (`sleep(0.2)`). Using `with` and `except KeyboardInterrupt` closes the SPI connection cleanly when you press Ctrl+C."
         }
       ],
       "conceptDeepDive": {
@@ -4063,8 +4071,12 @@
         ],
         "explanation": "Warming this thermistor lowers its resistance and raises CH0 voltage. At 25 °C the two resistances match and the signal sits near half scale."
       },
-      "code": "from math import log\nfrom time import sleep\nfrom gpiozero import MCP3008\n\nwith MCP3008(channel=0) as channel:\n    while True:\n        fraction = channel.value\n        if 0 < fraction < 1:\n            ohms = 10000 * (1 / fraction - 1)\n            inverse_kelvin = 1 / 298.15 + log(ohms / 10000) / 3950\n            celsius = 1 / inverse_kelvin - 273.15\n            print(f\"{celsius:.1f} °C\")\n        else:\n            print(\"Check divider wiring\")\n        sleep(0.5)",
+      "code": "\"\"\"\nLevel 15: Pocket Thermometer — Convert an NTC thermistor reading to Celsius.\n\"\"\"\n\nfrom math import log\nfrom time import sleep\nfrom gpiozero import MCP3008\n\n# Thermistor constants: 10 kΩ at 25 °C (298.15 K) with beta = 3950 K\nFIXED_OHMS = 10000\nBETA = 3950\nROOM_KELVIN = 298.15\n\nwith MCP3008(channel=0) as channel:\n    try:\n        while True:\n            fraction = channel.value\n\n            # Guard against open or shorted wires (0.0 or 1.0) before dividing\n            if 0 < fraction < 1:\n                ohms = FIXED_OHMS * (1 / fraction - 1)\n                inverse_kelvin = 1 / ROOM_KELVIN + log(ohms / FIXED_OHMS) / BETA\n                celsius = 1 / inverse_kelvin - 273.15\n                print(f\"{celsius:.1f} °C\")\n            else:\n                print(\"Check divider wiring\")\n\n            sleep(0.5)\n    except KeyboardInterrupt:\n        pass",
       "codeWalkthrough": [
+        {
+          "section": "Constants & Guard Check",
+          "explanation": "`FIXED_OHMS`, `BETA`, and `ROOM_KELVIN` match a standard 10 kΩ NTC thermistor. Checking `0 < fraction < 1` prevents math errors if a wire comes loose."
+        },
         {
           "section": "Recover the resistance",
           "explanation": "The fixed resistor is the lower half of the divider. Divide the supply voltage by the measured voltage, subtract one, and multiply by the fixed resistance."
@@ -4072,6 +4084,10 @@
         {
           "section": "Convert to Celsius",
           "explanation": "The beta equation uses the resistance at 25 °C as its reference. It returns an absolute temperature in kelvin. Subtract 273.15 for Celsius."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "The `with` block and `except KeyboardInterrupt` release the MCP3008 cleanly when you press Ctrl+C."
         }
       ],
       "conceptDeepDive": {
@@ -4136,8 +4152,12 @@
         ],
         "explanation": "The switch changes the signal voltage. Reading it once at rest lets the program recognize a press in either direction."
       },
-      "code": "from gpiozero import Button\nfrom time import monotonic, sleep\n\ntarget = 5\nwith Button(17) as key:\n    rest = key.value\n    print(\"Hold for\", target, \"seconds. No peeking!\")\n    while True:\n        while key.value == rest:\n            sleep(0.01)\n        start = monotonic()\n        sleep(0.05)\n        while key.value != rest:\n            sleep(0.01)\n        held = monotonic() - start\n        print(f\"Held {held:.2f} s. Missed by {abs(held - target):.2f} s.\")\n        sleep(0.15)",
+      "code": "\"\"\"\nLevel 16: The Five-Second Freeze — Time a button hold and see how close you get.\n\"\"\"\n\nfrom gpiozero import Button\nfrom time import monotonic, sleep\n\ntarget_seconds = 5\n\n# Open the yellow button on GPIO 17 and remember its resting signal\nwith Button(17) as button:\n    resting = button.value\n    print(\"Hold for\", target_seconds, \"seconds. No peeking!\")\n\n    try:\n        while True:\n            # Wait until someone presses the button\n            while button.value == resting:\n                sleep(0.01)\n\n            start_time = monotonic()\n            sleep(0.05)  # Brief pause so mechanical contacts settle\n\n            # Wait until the button is released\n            while button.value != resting:\n                sleep(0.01)\n\n            held_seconds = monotonic() - start_time\n            error_seconds = abs(held_seconds - target_seconds)\n            print(f\"Held {held_seconds:.2f} s. Missed by {error_seconds:.2f} s.\")\n            sleep(0.15)\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
+        {
+          "section": "Hardware & Resting State",
+          "explanation": "The `with` statement opens the GPIO pins and automatically releases them when the script exits. Reading each input once at startup lets the code adapt whether your board idles HIGH or LOW."
+        },
         {
           "section": "Start and stop",
           "explanation": "The first loop waits for a change. The second waits for a return. A short pause lets the contacts settle."
@@ -4145,6 +4165,10 @@
         {
           "section": "Score a turn",
           "explanation": "Subtracting two clock readings gives the hold time. abs makes early and late releases cost the same."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Wrapping the loop in `try` / `except KeyboardInterrupt` lets you press Ctrl+C to stop cleanly without a Python traceback."
         }
       ],
       "conceptDeepDive": {
@@ -4214,8 +4238,12 @@
         ],
         "explanation": "The lever changes the input. Two independent outputs share the LED’s ground. Each color has its own resistor to limit current."
       },
-      "code": "from gpiozero import Button, LED\nfrom time import sleep\n\nbatch = 4\nwith Button(17) as lever, LED(23) as red, LED(24) as green:\n    rest = lever.value\n    count = 0\n    red.on()\n    print(\"Slide in a parcel!\")\n    while True:\n        if lever.value != rest:\n            count += 1\n            full = count % batch == 0\n            green.value = full\n            red.value = not full\n            print(count, \"Pack the box!\" if full else \"Keep going\")\n            sleep(0.05)\n            while lever.value != rest:\n                sleep(0.01)\n            sleep(0.05)\n        sleep(0.01)",
+      "code": "\"\"\"\nLevel 17: North Pole Parcel Counter — Count items in batches of four with red/green LEDs.\n\"\"\"\n\nfrom gpiozero import Button, LED\nfrom time import sleep\n\nbatch_size = 4\n\nwith Button(17) as lever, LED(23) as red_led, LED(24) as green_led:\n    resting = lever.value\n    count = 0\n    red_led.on()\n    print(\"Slide in a parcel!\")\n\n    try:\n        while True:\n            if lever.value != resting:\n                count += 1\n                box_full = (count % batch_size == 0)\n\n                # Switch to green on every 4th parcel, otherwise keep red lit\n                green_led.value = box_full\n                red_led.value = not box_full\n                status = \"Pack the box!\" if box_full else \"Keep going\"\n                print(count, status)\n\n                # Wait for the lever to spring back before counting again\n                sleep(0.05)\n                while lever.value != resting:\n                    sleep(0.01)\n                sleep(0.05)\n            sleep(0.01)\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
+        {
+          "section": "Hardware & Resting State",
+          "explanation": "The `with` statement opens the GPIO pins and automatically releases them when the script exits. Reading each input once at startup lets the code adapt whether your board idles HIGH or LOW."
+        },
         {
           "section": "Count one edge",
           "explanation": "Wait for the lever to spring back before checking for another parcel."
@@ -4223,6 +4251,10 @@
         {
           "section": "Fill a box",
           "explanation": "The % operator finds the remainder after dividing. At 4, 8 and 12 parcels that remainder is zero."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Wrapping the loop in `try` / `except KeyboardInterrupt` lets you press Ctrl+C to stop cleanly without a Python traceback."
         }
       ],
       "conceptDeepDive": {
@@ -4290,8 +4322,12 @@
         ],
         "explanation": "Inside the tilt switch, gravity changes a contact. The Pi reads two possible states, so one full tip and return makes a useful control."
       },
-      "code": "from gpiozero import Button\nfrom random import choice\nfrom time import sleep\n\ncards = [\n    [\"A shy yeti\", \"A lost mitten\", \"A talking pickle\"],\n    [\"at the ice rink\", \"inside a snow fort\", \"on the moon\"],\n    [\"forgot how to stop sliding\", \"found a tiny door\", \"borrowed the sun\"]\n]\nwith Button(17) as tilt:\n    upright = tilt.value\n    index = 0\n    print(\"Tip the globe for a story.\")\n    while True:\n        if tilt.value != upright:\n            print(choice(cards[index]))\n            index = (index + 1) % len(cards)\n            sleep(0.3)\n            while tilt.value != upright:\n                sleep(0.02)\n            sleep(0.2)\n        sleep(0.02)",
+      "code": "\"\"\"\nLevel 18: Snow Globe Story Machine — Tip a tilt switch to deal random story prompts.\n\"\"\"\n\nfrom gpiozero import Button\nfrom random import choice\nfrom time import sleep\n\n# Three prompt piles: Hero, Place, and Problem\ncards = [\n    [\"A shy yeti\", \"A lost mitten\", \"A talking pickle\"],\n    [\"at the ice rink\", \"inside a snow fort\", \"on the moon\"],\n    [\"forgot how to stop sliding\", \"found a tiny door\", \"borrowed the sun\"],\n]\n\nwith Button(17) as tilt:\n    upright = tilt.value\n    pile_index = 0\n    print(\"Tip the globe for a story.\")\n\n    try:\n        while True:\n            if tilt.value != upright:\n                print(choice(cards[pile_index]))\n                pile_index = (pile_index + 1) % len(cards)\n\n                # Wait until the card stands upright again before dealing the next clue\n                sleep(0.3)\n                while tilt.value != upright:\n                    sleep(0.02)\n                sleep(0.2)\n            sleep(0.02)\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
+        {
+          "section": "Hardware & Resting State",
+          "explanation": "The `with` statement opens the GPIO pins and automatically releases them when the script exits. Reading each input once at startup lets the code adapt whether your board idles HIGH or LOW."
+        },
         {
           "section": "Deal one clue",
           "explanation": "cards[index] selects the right pile. choice picks one entry from that pile."
@@ -4299,6 +4335,10 @@
         {
           "section": "Wrap around",
           "explanation": "After the third clue the remainder becomes zero, ready to draw another hero."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Wrapping the loop in `try` / `except KeyboardInterrupt` lets you press Ctrl+C to stop cleanly without a Python traceback."
         }
       ],
       "conceptDeepDive": {
@@ -4369,8 +4409,12 @@
         ],
         "explanation": "The touch board turns a change in capacitance into a digital signal. Each element inside the round RGB lens lights when its own pin goes high."
       },
-      "code": "from gpiozero import Button, RGBLED\nfrom time import sleep\n\nsky = [(0, 1, 1), (1, 0, 1), (0, 1, 0), (0, 0, 0)]\nwith Button(17, pull_up=False) as pad, RGBLED(23, 24, 25, pwm=False) as lamp:\n    sleep(1)\n    rest = pad.value\n    index = 0\n    print(\"Touch the spiral.\")\n    while True:\n        if pad.value != rest:\n            lamp.color = sky[index]\n            print(\"Red, green, blue\", sky[index])\n            index = (index + 1) % len(sky)\n            while pad.value != rest:\n                sleep(0.02)\n            sleep(0.12)\n        sleep(0.02)",
+      "code": "\"\"\"\nLevel 19: Touch the Northern Lights — Cycle RGB sky colors with a capacitive touch pad.\n\"\"\"\n\nfrom gpiozero import Button, RGBLED\nfrom time import sleep\n\n# (Red, Green, Blue) color recipes: Cyan, Violet, Green, Off\nsky_colors = [(0, 1, 1), (1, 0, 1), (0, 1, 0), (0, 0, 0)]\n\nwith Button(17, pull_up=False) as pad, RGBLED(23, 24, 25, pwm=False) as lamp:\n    sleep(1)  # Let the touch sensor settle at startup\n    resting = pad.value\n    color_index = 0\n    print(\"Touch the spiral.\")\n\n    try:\n        while True:\n            if pad.value != resting:\n                lamp.color = sky_colors[color_index]\n                print(\"Red, green, blue\", sky_colors[color_index])\n                color_index = (color_index + 1) % len(sky_colors)\n\n                # Wait for the finger to lift before accepting the next tap\n                while pad.value != resting:\n                    sleep(0.02)\n                sleep(0.12)\n            sleep(0.02)\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
+        {
+          "section": "Hardware & Resting State",
+          "explanation": "The `with` statement opens the GPIO pins and automatically releases them when the script exits. Reading each input once at startup lets the code adapt whether your board idles HIGH or LOW."
+        },
         {
           "section": "Read the pad",
           "explanation": "Wait a second before learning its resting signal. A touch changes that signal."
@@ -4378,6 +4422,10 @@
         {
           "section": "Mix light",
           "explanation": "Each tuple has red, green and blue switches. (0, 1, 1) lights green and blue together."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Wrapping the loop in `try` / `except KeyboardInterrupt` lets you press Ctrl+C to stop cleanly without a Python traceback."
         }
       ],
       "conceptDeepDive": {
@@ -4450,8 +4498,12 @@
         ],
         "explanation": "The magnetic field moves contacts inside the glass capsule. The white LED board has a separate supply and a control signal."
       },
-      "code": "from gpiozero import Button, LED\nfrom time import monotonic, sleep\n\nwith Button(17) as reed, LED(23) as star:\n    away = reed.value\n    since = None\n    print(\"Search the map!\")\n    while True:\n        if reed.value == away:\n            since = None\n            star.off()\n        elif since is None:\n            since = monotonic()\n            print(\"Getting warmer...\")\n        elif not star.is_lit and monotonic() - since >= 1:\n            star.on()\n            print(\"You found the star!\")\n        sleep(0.02)",
+      "code": "\"\"\"\nLevel 20: Find the Hidden Star — Hold a magnet over a reed switch for 1 second to win.\n\"\"\"\n\nfrom gpiozero import Button, LED\nfrom time import monotonic, sleep\n\nwith Button(17) as reed_switch, LED(23) as star_led:\n    no_magnet = reed_switch.value\n    found_since = None\n    print(\"Search the map!\")\n\n    try:\n        while True:\n            if reed_switch.value == no_magnet:\n                # Magnet moved away — reset the timer and turn off the star\n                found_since = None\n                star_led.off()\n            elif found_since is None:\n                # Magnet just arrived over the hidden reed switch\n                found_since = monotonic()\n                print(\"Getting warmer...\")\n            elif not star_led.is_lit and monotonic() - found_since >= 1:\n                # Held steady for a full second!\n                star_led.on()\n                print(\"You found the star!\")\n            sleep(0.02)\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
+        {
+          "section": "Hardware & Resting State",
+          "explanation": "The `with` statement opens the GPIO pins and automatically releases them when the script exits. Reading each input once at startup lets the code adapt whether your board idles HIGH or LOW."
+        },
         {
           "section": "Start a timer",
           "explanation": "None means no search hit yet. The first change stores one timestamp."
@@ -4459,6 +4511,10 @@
         {
           "section": "Stay on target",
           "explanation": "Moving off the spot clears the timestamp. Only a continuous visit wins."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Wrapping the loop in `try` / `except KeyboardInterrupt` lets you press Ctrl+C to stop cleanly without a Python traceback."
         }
       ],
       "conceptDeepDive": {
@@ -4529,8 +4585,12 @@
         ],
         "explanation": "Separate pins let the Pi read both players in the same loop. The Pi’s internal pull-up keeps the black button input high until the switch grounds it."
       },
-      "code": "from gpiozero import Button, LED\nfrom random import uniform\nfrom time import monotonic, sleep\n\nwith Button(17) as yellow, Button(27) as black, LED(23) as red, LED(24) as green:\n    rest = yellow.value\n\n    def players():\n        return yellow.value != rest, black.is_pressed\n\n    print(\"Release both buttons.\")\n    while True:\n        while any(players()):\n            sleep(0.01)\n        sleep(0.15)\n        red.on()\n        go = monotonic() + uniform(1, 4)\n        early = any(players())\n        while not early and monotonic() < go:\n            sleep(0.005)\n            early = any(players())\n        red.off()\n        if early:\n            print(\"False start! Replay.\")\n        else:\n            green.on()\n            start = monotonic()\n            a, b = players()\n            while not (a or b):\n                sleep(0.005)\n                a, b = players()\n            elapsed = monotonic() - start\n            sleep(0.03)\n            late_a, late_b = players()\n            if (a or late_a) and (b or late_b):\n                print(\"Tie!\")\n            else:\n                print(\"Yellow\" if a or late_a else \"Black\", round(elapsed * 1000), \"ms\")\n            green.off()\n        sleep(1)",
+      "code": "\"\"\"\nLevel 21: Sled Race Showdown — Two-player reaction game with false-start and tie checks.\n\"\"\"\n\nfrom gpiozero import Button, LED\nfrom random import uniform\nfrom time import monotonic, sleep\n\nwith Button(17) as yellow_btn, Button(27) as black_btn, LED(23) as red_led, LED(24) as green_led:\n    yellow_rest = yellow_btn.value\n\n    def read_players():\n        \"\"\"Return (yellow_pressed, black_pressed) as a pair of booleans.\"\"\"\n        return (yellow_btn.value != yellow_rest, black_btn.is_pressed)\n\n    print(\"Release both buttons.\")\n\n    try:\n        while True:\n            # Wait until both players take their hands off\n            while any(read_players()):\n                sleep(0.01)\n            sleep(0.15)\n\n            # Red light phase: random countdown between 1 and 4 seconds\n            red_led.on()\n            go_time = monotonic() + uniform(1, 4)\n            false_start = any(read_players())\n            while not false_start and monotonic() < go_time:\n                sleep(0.005)\n                false_start = any(read_players())\n            red_led.off()\n\n            if false_start:\n                print(\"False start! Replay.\")\n            else:\n                # Green light! Wait for the first press\n                green_led.on()\n                start_time = monotonic()\n                yellow_hit, black_hit = read_players()\n                while not (yellow_hit or black_hit):\n                    sleep(0.005)\n                    yellow_hit, black_hit = read_players()\n                elapsed_ms = round((monotonic() - start_time) * 1000)\n\n                # Short 30 ms tie window\n                sleep(0.03)\n                late_yellow, late_black = read_players()\n                yellow_won = yellow_hit or late_yellow\n                black_won = black_hit or late_black\n\n                if yellow_won and black_won:\n                    print(\"Tie!\")\n                elif yellow_won:\n                    print(\"Yellow\", elapsed_ms, \"ms\")\n                else:\n                    print(\"Black\", elapsed_ms, \"ms\")\n                green_led.off()\n\n            sleep(1)\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
+        {
+          "section": "Hardware & Resting State",
+          "explanation": "The `with` statement opens the GPIO pins and automatically releases them when the script exits. Reading each input once at startup lets the code adapt whether your board idles HIGH or LOW."
+        },
         {
           "section": "Hide the start",
           "explanation": "uniform picks a fresh delay each heat. The red phase checks the buttons every few milliseconds."
@@ -4538,6 +4598,10 @@
         {
           "section": "Call a tie",
           "explanation": "A second reading about 30 milliseconds later gives the other player a small grace period. Hold until the result."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Wrapping the loop in `try` / `except KeyboardInterrupt` lets you press Ctrl+C to stop cleanly without a Python traceback."
         }
       ],
       "conceptDeepDive": {
@@ -4607,8 +4671,12 @@
         ],
         "explanation": "A vibrating spring can touch its contact for just an instant. A callback captures these brief changes while the main loop handles playback."
       },
-      "code": "from gpiozero import Button, LED\nfrom time import monotonic, sleep\nfrom queue import SimpleQueue\n\nhits = SimpleQueue()\n\ndef record():\n    hits.put(monotonic())\n\nwith Button(17) as drum, LED(23) as light:\n    if drum.is_pressed:\n        drum.when_released = record\n    else:\n        drum.when_pressed = record\n    times = []\n    print(\"Play four taps.\")\n    while len(times) < 4:\n        if not hits.empty():\n            now = hits.get()\n            if not times or now - times[-1] >= 0.4:\n                times.append(now)\n                print(\"Tap\", len(times))\n        sleep(0.01)\n\n    print(\"Watch!\")\n    sleep(1)\n    start = monotonic()\n    for hit in times:\n        while monotonic() - start < hit - times[0]:\n            sleep(0.005)\n        light.on()\n        sleep(0.15)\n        light.off()",
+      "code": "\"\"\"\nLevel 22: Four-Knock Light Echo — Record a four-tap rhythm and flash it back on an LED.\n\"\"\"\n\nfrom gpiozero import Button, LED\nfrom time import monotonic, sleep\nfrom queue import SimpleQueue\n\n# Thread-safe queue stores exact timestamps whenever the knock sensor triggers\nhits = SimpleQueue()\n\ndef record_hit():\n    hits.put(monotonic())\n\nwith Button(17) as drum, LED(23) as light:\n    # Watch whichever edge moves away from the sensor's resting state\n    if drum.is_pressed:\n        drum.when_released = record_hit\n    else:\n        drum.when_pressed = record_hit\n\n    try:\n        # Phase 1: record four taps at least 0.4 s apart\n        tap_times = []\n        print(\"Play four taps.\")\n        while len(tap_times) < 4:\n            if not hits.empty():\n                now = hits.get()\n                if not tap_times or now - tap_times[-1] >= 0.4:\n                    tap_times.append(now)\n                    print(\"Tap\", len(tap_times))\n            sleep(0.01)\n\n        # Phase 2: replay the recorded rhythm with the white LED\n        print(\"Watch!\")\n        sleep(1)\n        replay_start = monotonic()\n        for tap_time in tap_times:\n            offset = tap_time - tap_times[0]\n            while monotonic() - replay_start < offset:\n                sleep(0.005)\n            light.on()\n            sleep(0.15)\n            light.off()\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
+        {
+          "section": "Hardware & Resting State",
+          "explanation": "The `with` statement opens the GPIO pins and automatically releases them when the script exits. Reading each input once at startup lets the code adapt whether your board idles HIGH or LOW."
+        },
         {
           "section": "Catch the first edge",
           "explanation": "Choose the change away from the resting state. The callback puts the time into a queue, ready for the loop to collect."
@@ -4616,6 +4684,10 @@
         {
           "section": "Replay the rhythm",
           "explanation": "Subtract the first tap time from every tap. A pattern at 7, 8, 10 and 11 seconds becomes flashes at 0, 1, 3 and 4 seconds."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Wrapping the loop in `try` / `except KeyboardInterrupt` lets you press Ctrl+C to stop cleanly without a Python traceback."
         }
       ],
       "conceptDeepDive": {
@@ -4687,8 +4759,12 @@
         ],
         "explanation": "Each S pin reports tilt. Each L pin accepts a brightness signal. The program moves a virtual amount of light between the two physical LEDs."
       },
-      "code": "from gpiozero import Button, PWMLED\nfrom time import sleep\n\nwith Button(17) as a, Button(27) as b, PWMLED(23) as left, PWMLED(24) as right:\n    upright_a, upright_b = a.value, b.value\n    drops = 20\n    left.on()\n    print(\"Left 20   Right 0\")\n    while True:\n        pouring_a = a.value != upright_a\n        pouring_b = b.value != upright_b\n        change = int(pouring_b) - int(pouring_a)\n        new = max(0, min(20, drops + change))\n        if new != drops:\n            drops = new\n            left.value = drops / 20\n            right.value = 1 - left.value\n            print(\"Left\", drops, \"  Right\", 20 - drops)\n        sleep(0.12)",
+      "code": "\"\"\"\nLevel 23: Pour a Cup of Starlight — Tip two Magic Cup modules to pour brightness between LEDs.\n\"\"\"\n\nfrom gpiozero import Button, PWMLED\nfrom time import sleep\n\nwith Button(17) as left_tilt, Button(27) as right_tilt, \\\n     PWMLED(23) as left_led, PWMLED(24) as right_led:\n    left_upright = left_tilt.value\n    right_upright = right_tilt.value\n\n    # All 20 \"drops\" of light start in the left cup\n    drops = 20\n    left_led.on()\n    print(\"Left 20   Right 0\")\n\n    try:\n        while True:\n            pouring_left = left_tilt.value != left_upright\n            pouring_right = right_tilt.value != right_upright\n\n            # Pouring left lowers drops; pouring right raises drops\n            change = int(pouring_right) - int(pouring_left)\n            next_drops = max(0, min(20, drops + change))\n\n            if next_drops != drops:\n                drops = next_drops\n                left_led.value = drops / 20\n                right_led.value = 1 - left_led.value\n                print(\"Left\", drops, \"  Right\", 20 - drops)\n            sleep(0.12)\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
+        {
+          "section": "Hardware & Resting State",
+          "explanation": "The `with` statement opens the GPIO pins and automatically releases them when the script exits. Reading each input once at startup lets the code adapt whether your board idles HIGH or LOW."
+        },
         {
           "section": "Choose a direction",
           "explanation": "A tipped cup counts as 1. Subtracting the two readings gives −1, 0 or 1. If both tip, the flow stops."
@@ -4696,6 +4772,10 @@
         {
           "section": "Keep every drop",
           "explanation": "min and max hold the left cup between 0 and 20. The right cup gets everything left over."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Wrapping the loop in `try` / `except KeyboardInterrupt` lets you press Ctrl+C to stop cleanly without a Python traceback."
         }
       ],
       "conceptDeepDive": {
@@ -4770,8 +4850,12 @@
         ],
         "explanation": "On the square board, a low output lets current flow from + into a selected channel. The round board shares ground, so its channels light on high."
       },
-      "code": "from gpiozero import Button, RGBLED\nfrom random import choice\nfrom time import sleep\n\ncolors = [(1,0,0), (0,1,0), (0,0,1), (1,1,0), (1,0,1), (0,1,1)]\nwith Button(17) as cycle, Button(27) as lock, \\\n     RGBLED(5, 6, 12, active_high=False, pwm=False) as clue, \\\n     RGBLED(23, 24, 25, pwm=False) as guess:\n    rest = cycle.value\n    while True:\n        target = choice(colors)\n        print(\"Remember the square light!\")\n        clue.color = target\n        sleep(2)\n        clue.off()\n        index = 0\n        guess.color = colors[index]\n        while not lock.is_pressed:\n            if cycle.value != rest:\n                index = (index + 1) % len(colors)\n                guess.color = colors[index]\n                while cycle.value != rest:\n                    sleep(0.01)\n                sleep(0.08)\n            sleep(0.01)\n        clue.color = target\n        print(\"Match!\" if colors[index] == target else \"Try again\")\n        sleep(2)\n        clue.off()\n        guess.off()\n        while lock.is_pressed:\n            sleep(0.02)\n        sleep(0.5)",
+      "code": "\"\"\"\nLevel 24: Twin Lantern Challenge — Match a hidden RGB color across two opposite-polarity LEDs.\n\"\"\"\n\nfrom gpiozero import Button, RGBLED\nfrom random import choice\nfrom time import sleep\n\n# Six primary and secondary (R, G, B) color recipes\ncolors = [(1, 0, 0), (0, 1, 0), (0, 0, 1), (1, 1, 0), (1, 0, 1), (0, 1, 1)]\n\n# Square RGB is common-anode (active_high=False); round RGB is common-cathode\nwith Button(17) as cycle_btn, Button(27) as lock_btn, \\\n     RGBLED(5, 6, 12, active_high=False, pwm=False) as clue_led, \\\n     RGBLED(23, 24, 25, pwm=False) as guess_led:\n    cycle_rest = cycle_btn.value\n\n    try:\n        while True:\n            # Show the secret color for two seconds, then turn it off\n            target = choice(colors)\n            print(\"Remember the square light!\")\n            clue_led.color = target\n            sleep(2)\n            clue_led.off()\n\n            # Let the player cycle colors on the round LED until they press Lock\n            color_index = 0\n            guess_led.color = colors[color_index]\n            while not lock_btn.is_pressed:\n                if cycle_btn.value != cycle_rest:\n                    color_index = (color_index + 1) % len(colors)\n                    guess_led.color = colors[color_index]\n                    while cycle_btn.value != cycle_rest:\n                        sleep(0.01)\n                    sleep(0.08)\n                sleep(0.01)\n\n            # Reveal the answer and check for a match\n            clue_led.color = target\n            if colors[color_index] == target:\n                print(\"Match!\")\n            else:\n                print(\"Try again\")\n            sleep(2)\n            clue_led.off()\n            guess_led.off()\n\n            while lock_btn.is_pressed:\n                sleep(0.02)\n            sleep(0.5)\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
+        {
+          "section": "Hardware & Resting State",
+          "explanation": "The `with` statement opens the GPIO pins and automatically releases them when the script exits. Reading each input once at startup lets the code adapt whether your board idles HIGH or LOW."
+        },
         {
           "section": "Reverse one board",
           "explanation": "active_high=False makes gpiozero translate each color into the opposite electrical level for the square board."
@@ -4779,6 +4863,10 @@
         {
           "section": "Compare recipes",
           "explanation": "The program checks the three channel settings. Two different lenses can show the same recipe with different brightness."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Wrapping the loop in `try` / `except KeyboardInterrupt` lets you press Ctrl+C to stop cleanly without a Python traceback."
         }
       ],
       "conceptDeepDive": {
@@ -4854,8 +4942,12 @@
         ],
         "explanation": "Each control has its own input and resting level. The Pi compares a set of four current readings with the four readings it learned at startup."
       },
-      "code": "from gpiozero import Button, LED\nfrom random import choice\nfrom time import monotonic, sleep\n\nwith Button(17) as key, Button(27) as tilt, Button(22, pull_up=False) as touch, \\\n     Button(5) as lever, LED(23) as red, LED(24) as green:\n    controls = [key, tilt, touch, lever]\n    commands = [\"Launch! Press yellow\", \"Bank! Tip the card\",\n                \"Map! Touch the spiral\", \"Cargo! Press the lever\"]\n    sleep(1)\n    rest = [control.value for control in controls]\n\n    def changed():\n        return [i for i in range(4) if controls[i].value != rest[i]]\n\n    score = 0\n    for turn in range(6):\n        print(\"Return all controls to rest.\")\n        while changed():\n            sleep(0.02)\n        sleep(0.3)\n        target = choice(range(4))\n        print(commands[target])\n        deadline = monotonic() + 4\n        moves = []\n        while monotonic() < deadline:\n            moves = changed()\n            if moves:\n                break\n            sleep(0.01)\n        if moves == [target]:\n            score += 1\n            green.on()\n            print(\"On course!\")\n        else:\n            red.on()\n            print(\"Too late!\" if not moves else \"Wrong control!\")\n        sleep(1)\n        red.off()\n        green.off()\n    print(\"Flight score\", score, \"out of 6\")",
+      "code": "\"\"\"\nLevel 25: Two-Person Sleigh Crew — Follow six timed cockpit commands across four sensors.\n\"\"\"\n\nfrom gpiozero import Button, LED\nfrom random import choice\nfrom time import monotonic, sleep\n\nwith Button(17) as yellow_btn, Button(27) as tilt, Button(22, pull_up=False) as touch, \\\n     Button(5) as lever, LED(23) as red_led, LED(24) as green_led:\n    controls = [yellow_btn, tilt, touch, lever]\n    commands = [\n        \"Launch! Press yellow\",\n        \"Bank! Tip the card\",\n        \"Map! Touch the spiral\",\n        \"Cargo! Press the lever\",\n    ]\n\n    # Wait 1 second, then record each control's resting state\n    sleep(1)\n    resting = [control.value for control in controls]\n\n    def active_controls():\n        \"\"\"Return the indices of any controls currently away from rest.\"\"\"\n        return [i for i in range(4) if controls[i].value != resting[i]]\n\n    score = 0\n    try:\n        for _turn in range(6):\n            print(\"Return all controls to rest.\")\n            while active_controls():\n                sleep(0.02)\n            sleep(0.3)\n\n            # Call out one random control and start a 4-second deadline\n            target = choice(range(4))\n            print(commands[target])\n            deadline = monotonic() + 4\n            moves = []\n            while monotonic() < deadline:\n                moves = active_controls()\n                if moves:\n                    break\n                sleep(0.01)\n\n            if moves == [target]:\n                score += 1\n                green_led.on()\n                print(\"On course!\")\n            else:\n                red_led.on()\n                print(\"Too late!\" if not moves else \"Wrong control!\")\n\n            sleep(1)\n            red_led.off()\n            green_led.off()\n\n        print(\"Flight score\", score, \"out of 6\")\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
+        {
+          "section": "Hardware & Resting State",
+          "explanation": "The `with` statement opens the GPIO pins and automatically releases them when the script exits. Reading each input once at startup lets the code adapt whether your board idles HIGH or LOW."
+        },
         {
           "section": "Match each command",
           "explanation": "The control list and command list have the same order. A single random index selects both the sentence and the correct input."
@@ -4863,6 +4955,10 @@
         {
           "section": "Check a snapshot",
           "explanation": "changed returns the positions of controls away from rest. Only a list containing the requested position alone scores."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Wrapping the loop in `try` / `except KeyboardInterrupt` lets you press Ctrl+C to stop cleanly without a Python traceback."
         }
       ],
       "conceptDeepDive": {
@@ -4935,15 +5031,23 @@
         ],
         "explanation": "The switch sends a single bit. The Pi uses it to choose a whole scene and sends the finished image through SPI."
       },
-      "code": "from gpiozero import Button\nfrom time import sleep\nimport board\nfrom digitalio import DigitalInOut\nfrom adafruit_rgb_display import st7789\nfrom PIL import Image, ImageDraw\n\nspi = board.SPI()\n\ndef screen(select, data, reset):\n    return st7789.ST7789(\n        spi, cs=DigitalInOut(select), dc=DigitalInOut(data),\n        rst=DigitalInOut(reset), width=240, height=240,\n        y_offset=80, rotation=180\n    )\n\npanel = screen(board.D5, board.D25, board.D24)\n\ndef postcard(night):\n    card = Image.new(\"RGB\", (240, 240), \"#101939\" if night else \"#73cefa\")\n    pen = ImageDraw.Draw(card)\n    pen.ellipse((166, 26, 212, 72), fill=\"#ffe692\")\n    if night:\n        pen.ellipse((154, 18, 200, 64), fill=\"#101939\")\n        for x, y in [(25, 32), (75, 68), (99, 18), (142, 53), (210, 95)]:\n            pen.ellipse((x, y, x+3, y+3), fill=\"white\")\n    pen.rectangle((0, 165, 239, 239), fill=\"#d8efff\")\n    pen.rectangle((62, 125, 178, 195), fill=\"#8c4635\")\n    pen.polygon([(42, 130), (120, 70), (198, 130)], fill=\"white\")\n    pen.rectangle((82, 145, 109, 172), fill=\"gold\" if night else \"#213251\")\n    pen.rectangle((128, 146, 157, 195), fill=\"#492836\")\n    panel.image(card)\n\nwith Button(16, bounce_time=0.04) as key:\n    idle = key.is_pressed\n    held = night = False\n    postcard(night)\n    print(\"Daylight! Press for moonlight.\")\n    while True:\n        down = key.is_pressed != idle\n        if down and not held:\n            night = not night\n            postcard(night)\n        held = down\n        sleep(0.02)",
+      "code": "\"\"\"\nLevel 26: Snow Cabin Postcard — Toggle a day/night scene on an ST7789 display.\n\"\"\"\n\nfrom gpiozero import Button\n# Shared ST7789 SPI display setup (240x240 pixels)\nfrom time import sleep\nimport board\nfrom digitalio import DigitalInOut\nfrom adafruit_rgb_display import st7789\nfrom PIL import Image, ImageDraw\n\nspi = board.SPI()\n\ndef screen(select, data, reset):\n    \"\"\"Create an ST7789 display object on the shared SPI bus.\"\"\"\n    return st7789.ST7789(\n        spi,\n        cs=DigitalInOut(select),\n        dc=DigitalInOut(data),\n        rst=DigitalInOut(reset),\n        width=240,\n        height=240,\n        y_offset=80,\n        rotation=180,\n    )\n\npanel = screen(board.D5, board.D25, board.D24)\n\ndef draw_postcard(night):\n    \"\"\"Draw the cabin scene in memory and push it to the TFT.\"\"\"\n    sky_color = \"#101939\" if night else \"#73cefa\"\n    card = Image.new(\"RGB\", (240, 240), sky_color)\n    pen = ImageDraw.Draw(card)\n\n    # Sun or crescent moon in the upper right\n    pen.ellipse((166, 26, 212, 72), fill=\"#ffe692\")\n    if night:\n        pen.ellipse((154, 18, 200, 64), fill=\"#101939\")\n        stars = [(25, 32), (75, 68), (99, 18), (142, 53), (210, 95)]\n        for x, y in stars:\n            pen.ellipse((x, y, x + 3, y + 3), fill=\"white\")\n\n    # Snow ground, cabin walls, roof, window, and door\n    pen.rectangle((0, 165, 239, 239), fill=\"#d8efff\")\n    pen.rectangle((62, 125, 178, 195), fill=\"#8c4635\")\n    pen.polygon([(42, 130), (120, 70), (198, 130)], fill=\"white\")\n    window_color = \"gold\" if night else \"#213251\"\n    pen.rectangle((82, 145, 109, 172), fill=window_color)\n    pen.rectangle((128, 146, 157, 195), fill=\"#492836\")\n\n    panel.image(card)\n\n# Read the yellow button on GPIO 16 and flip between day and night on each press\nwith Button(16, bounce_time=0.04) as key:\n    idle_state = key.is_pressed\n    was_pressed = False\n    night = False\n\n    draw_postcard(night)\n    print(\"Daylight! Press for moonlight.\")\n\n    try:\n        while True:\n            is_down = key.is_pressed != idle_state\n            if is_down and not was_pressed:\n                night = not night\n                draw_postcard(night)\n            was_pressed = is_down\n            sleep(0.02)\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
         {
+          "section": "SPI Screen Setup",
+          "explanation": "`screen()` opens the 240×240 ST7789 display using CS on GPIO 5, DC on GPIO 25, and RESET on GPIO 24."
+        },
+        {
           "section": "Paint from the sky forward",
-          "explanation": "Pixels start at (0, 0) in the top left. A sky-colored circle hides part of the moon. Draw the door last so the wall cannot cover it."
+          "explanation": "Pixels start at `(0, 0)` in the top left. A sky-colored circle hides part of the moon. Draw the door last so the wall cannot cover it."
         },
         {
           "section": "Make a long press count once",
-          "explanation": "Only the transition from released to pressed flips night. Holding the button leaves the picture alone."
+          "explanation": "Comparing `is_down` with `was_pressed` flips `night` only on the moment the button is pressed, so holding it down will not flicker the screen."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Pressing Ctrl+C exits the loop cleanly while the `with` block releases GPIO 16."
         }
       ],
       "conceptDeepDive": {
@@ -5023,15 +5127,23 @@
         ],
         "explanation": "At rest, the sensor measures gravity along its axes. Tilting the board changes the share measured along X and Y."
       },
-      "code": "import busio\nimport adafruit_adxl34x\nfrom time import sleep\nimport board\nfrom digitalio import DigitalInOut\nfrom adafruit_rgb_display import st7789\nfrom PIL import Image, ImageDraw\n\nspi = board.SPI()\n\ndef screen(select, data, reset):\n    return st7789.ST7789(\n        spi, cs=DigitalInOut(select), dc=DigitalInOut(data),\n        rst=DigitalInOut(reset), width=240, height=240,\n        y_offset=80, rotation=180\n    )\n\npanel = screen(board.D5, board.D25, board.D24)\n\nsensor = adafruit_adxl34x.ADXL345(busio.I2C(board.SCL, board.SDA))\nx0, y0, _ = sensor.acceleration\ntargets = [(55, 55), (185, 55), (185, 185), (55, 185)]\nx = y = 120\nscore = 0\n\ndef slide(position, tilt):\n    if abs(tilt) < 0.45:\n        return position\n    return max(10, min(229, position + round(tilt * 2)))\n\nprint(\"Steer the snowball into each ring.\")\nwhile True:\n    ax, ay, _ = sensor.acceleration\n    x = slide(x, ax - x0)\n    y = slide(y, y0 - ay)\n    tx, ty = targets[score % len(targets)]\n    if (x - tx)**2 + (y - ty)**2 <= 14**2:\n        score += 1\n        print(\"Rings:\", score)\n        tx, ty = targets[score % len(targets)]\n    ice = Image.new(\"RGB\", (240, 240), \"#0b465c\")\n    pen = ImageDraw.Draw(ice)\n    pen.ellipse((tx-21, ty-21, tx+21, ty+21), outline=\"gold\", width=4)\n    pen.ellipse((x-7, y-7, x+7, y+7), fill=\"white\")\n    pen.text((92, 8), f\"Rings {score}\", fill=\"white\")\n    panel.image(ice)\n    sleep(0.04)",
+      "code": "\"\"\"\nLevel 27: Tilt the Ice Pond — Steer a snowball across an ST7789 screen with an ADXL345.\n\"\"\"\n\nimport busio\nimport adafruit_adxl34x\n# Shared ST7789 SPI display setup (240x240 pixels)\nfrom time import sleep\nimport board\nfrom digitalio import DigitalInOut\nfrom adafruit_rgb_display import st7789\nfrom PIL import Image, ImageDraw\n\nspi = board.SPI()\n\ndef screen(select, data, reset):\n    \"\"\"Create an ST7789 display object on the shared SPI bus.\"\"\"\n    return st7789.ST7789(\n        spi,\n        cs=DigitalInOut(select),\n        dc=DigitalInOut(data),\n        rst=DigitalInOut(reset),\n        width=240,\n        height=240,\n        y_offset=80,\n        rotation=180,\n    )\n\npanel = screen(board.D5, board.D25, board.D24)\n\n# Connect to the ADXL345 accelerometer over I2C and record flat rest values\nsensor = adafruit_adxl34x.ADXL345(busio.I2C(board.SCL, board.SDA))\nrest_x, rest_y, _ = sensor.acceleration\n\n# Four target rings around the corners of the pond\ntargets = [(55, 55), (185, 55), (185, 185), (55, 185)]\npuck_x = 120\npuck_y = 120\nscore = 0\n\ndef slide(position, tilt):\n    \"\"\"Move the puck along one axis, ignoring tiny hand wobble.\"\"\"\n    if abs(tilt) < 0.45:\n        return position\n    moved = position + round(tilt * 2)\n    return max(10, min(229, moved))\n\nprint(\"Steer the snowball into each ring.\")\n\ntry:\n    while True:\n        # Read tilt relative to the starting flat position\n        accel_x, accel_y, _ = sensor.acceleration\n        puck_x = slide(puck_x, accel_x - rest_x)\n        puck_y = slide(puck_y, rest_y - accel_y)\n\n        # Check if the puck reached the current gold ring\n        target_x, target_y = targets[score % len(targets)]\n        distance_sq = (puck_x - target_x) ** 2 + (puck_y - target_y) ** 2\n        if distance_sq <= 14 ** 2:\n            score += 1\n            print(\"Rings:\", score)\n            target_x, target_y = targets[score % len(targets)]\n\n        # Draw the updated ice pond frame\n        ice = Image.new(\"RGB\", (240, 240), \"#0b465c\")\n        pen = ImageDraw.Draw(ice)\n        pen.ellipse((target_x - 21, target_y - 21, target_x + 21, target_y + 21), outline=\"gold\", width=4)\n        pen.ellipse((puck_x - 7, puck_y - 7, puck_x + 7, puck_y + 7), fill=\"white\")\n        pen.text((92, 8), f\"Rings {score}\", fill=\"white\")\n        panel.image(ice)\n        sleep(0.04)\nexcept KeyboardInterrupt:\n    print(\"\\nStopped.\")",
       "codeWalkthrough": [
         {
+          "section": "I²C & SPI Together",
+          "explanation": "The accelerometer talks over I²C (`board.SCL`/`board.SDA`) while the display uses SPI, so both buses run side by side."
+        },
+        {
           "section": "Give the paddle a neutral position",
-          "explanation": "The first reading becomes the center. Ignore changes under 0.45 m/s² so a tiny wobble cannot send the puck across the pond."
+          "explanation": "The first reading (`rest_x`, `rest_y`) becomes the center. `slide()` ignores changes under `0.45 m/s²` so a tiny wobble cannot send the puck across the pond."
         },
         {
           "section": "Score a ring",
-          "explanation": "Compare squared distance to the squared target radius. Moving the target immediately prevents repeat scores."
+          "explanation": "Compare squared distance to the squared target radius (`14 ** 2`). Moving to the next target immediately prevents repeat scores."
+        },
+        {
+          "section": "Redrawing Each Frame",
+          "explanation": "Each loop builds a fresh 240×240 image and sends it to the screen about 25 times per second (`sleep(0.04)`)."
         }
       ],
       "conceptDeepDive": {
@@ -5116,15 +5228,23 @@
         ],
         "explanation": "The Pi reads temperature digitally. The graph places the newest sample on the right once the history fills up."
       },
-      "code": "from glob import glob\nfrom pathlib import Path\nfrom collections import deque\nfrom time import sleep\nimport board\nfrom digitalio import DigitalInOut\nfrom adafruit_rgb_display import st7789\nfrom PIL import Image, ImageDraw\n\nspi = board.SPI()\n\ndef screen(select, data, reset):\n    return st7789.ST7789(\n        spi, cs=DigitalInOut(select), dc=DigitalInOut(data),\n        rst=DigitalInOut(reset), width=240, height=240,\n        y_offset=80, rotation=180\n    )\n\npanel = screen(board.D5, board.D25, board.D24)\n\ndef read_celsius():\n    try:\n        file = glob('/sys/bus/w1/devices/28-*/w1_slave')[0]\n        lines = Path(file).read_text().splitlines()\n        if lines[0].endswith(\"YES\") and \"t=\" in lines[1]:\n            return int(lines[1].split(\"t=\")[1]) / 1000\n    except (OSError, IndexError, ValueError):\n        pass\n    return None\n\nhistory = deque(maxlen=50)\nwhile True:\n    temp = read_celsius()\n    chart = Image.new(\"RGB\", (240, 240), \"#0b2536\")\n    pen = ImageDraw.Draw(chart)\n    label = \"Check probe\" if temp is None else f\"{temp:.1f} C\"\n    print(label)\n    pen.text((28, 10), \"Warm hands    \" + label, fill=\"white\")\n    for mark in (10, 20, 30, 40):\n        y = 210 - (mark - 10) * 6\n        pen.line((28, y, 224, y), fill=\"#34596c\")\n        pen.text((5, y-5), str(mark), fill=\"white\")\n    history.append(temp)\n    previous = None\n    for i, value in enumerate(history):\n        if value is None:\n            previous = None\n            continue\n        x = 28 + 4*i\n        y = 210 - round((max(10, min(40, value)) - 10) * 6)\n        if previous:\n            pen.line([previous, (x, y)], fill=\"#55efc4\", width=2)\n        pen.ellipse((x-2, y-2, x+2, y+2), fill=\"gold\")\n        previous = (x, y)\n    panel.image(chart)\n    sleep(1)",
+      "code": "\"\"\"\nLevel 28: Warm Hands Plotter — Plot a rolling DS18B20 temperature graph on the TFT.\n\"\"\"\n\nfrom glob import glob\nfrom pathlib import Path\nfrom collections import deque\n# Shared ST7789 SPI display setup (240x240 pixels)\nfrom time import sleep\nimport board\nfrom digitalio import DigitalInOut\nfrom adafruit_rgb_display import st7789\nfrom PIL import Image, ImageDraw\n\nspi = board.SPI()\n\ndef screen(select, data, reset):\n    \"\"\"Create an ST7789 display object on the shared SPI bus.\"\"\"\n    return st7789.ST7789(\n        spi,\n        cs=DigitalInOut(select),\n        dc=DigitalInOut(data),\n        rst=DigitalInOut(reset),\n        width=240,\n        height=240,\n        y_offset=80,\n        rotation=180,\n    )\n\npanel = screen(board.D5, board.D25, board.D24)\n\ndef read_celsius():\n    \"\"\"Read the 1-Wire DS18B20 temperature file, or return None on an error.\"\"\"\n    try:\n        device_file = glob('/sys/bus/w1/devices/28-*/w1_slave')[0]\n        lines = Path(device_file).read_text().splitlines()\n        if lines[0].endswith(\"YES\") and \"t=\" in lines[1]:\n            millidegrees = int(lines[1].split(\"t=\")[1])\n            return millidegrees / 1000\n    except (OSError, IndexError, ValueError):\n        pass\n    return None\n\n# Remember the 50 most recent readings\nhistory = deque(maxlen=50)\n\ntry:\n    while True:\n        temp = read_celsius()\n        chart = Image.new(\"RGB\", (240, 240), \"#0b2536\")\n        pen = ImageDraw.Draw(chart)\n\n        label = \"Check probe\" if temp is None else f\"{temp:.1f} C\"\n        print(label)\n        pen.text((28, 10), \"Warm hands    \" + label, fill=\"white\")\n\n        # Draw horizontal reference lines for 10, 20, 30, and 40 °C\n        for mark in (10, 20, 30, 40):\n            y = 210 - (mark - 10) * 6\n            pen.line((28, y, 224, y), fill=\"#34596c\")\n            pen.text((5, y - 5), str(mark), fill=\"white\")\n\n        # Append the new reading and plot the connected curve\n        history.append(temp)\n        previous_point = None\n        for index, value in enumerate(history):\n            if value is None:\n                previous_point = None\n                continue\n            x = 28 + 4 * index\n            clamped = max(10, min(40, value))\n            y = 210 - round((clamped - 10) * 6)\n            if previous_point:\n                pen.line([previous_point, (x, y)], fill=\"#55efc4\", width=2)\n            pen.ellipse((x - 2, y - 2, x + 2, y + 2), fill=\"gold\")\n            previous_point = (x, y)\n\n        panel.image(chart)\n        sleep(1)\nexcept KeyboardInterrupt:\n    print(\"\\nStopped.\")",
       "codeWalkthrough": [
         {
           "section": "Read the checksum first",
-          "explanation": "Linux reports YES when the integrity check passes. Divide the temperature in thousandths of a degree by 1,000. A missing sensor or failed check leaves a gap."
+          "explanation": "Linux reports `YES` on the first line when the 1-Wire integrity check passes. Dividing the `t=` number by `1000` gives degrees Celsius. A missing sensor returns `None` and leaves a gap."
+        },
+        {
+          "section": "Rolling History with deque",
+          "explanation": "`deque(maxlen=50)` automatically drops the oldest temperature as new readings arrive, keeping the chart scrolling."
         },
         {
           "section": "Scale the graph",
-          "explanation": "The chart covers 10 to 40 °C at six pixels per degree. Numbers outside that range keep their true text value while the graph stops at its edge."
+          "explanation": "The chart covers `10` to `40 °C` at six pixels per degree. Readings outside that range still print their true text value while the plotted dot stays inside the frame."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Press Ctrl+C to stop the one-second sampling loop cleanly."
         }
       ],
       "conceptDeepDive": {
@@ -5201,15 +5321,23 @@
         ],
         "explanation": "The encoder reports how far you turned. Its push switch can change the ink without changing branch length."
       },
-      "code": "from gpiozero import RotaryEncoder, Button\nfrom math import cos, sin, tau\nfrom time import sleep\nimport board\nfrom digitalio import DigitalInOut\nfrom adafruit_rgb_display import st7789\nfrom PIL import Image, ImageDraw\n\nspi = board.SPI()\n\ndef screen(select, data, reset):\n    return st7789.ST7789(\n        spi, cs=DigitalInOut(select), dc=DigitalInOut(data),\n        rst=DigitalInOut(reset), width=240, height=240,\n        y_offset=80, rotation=180\n    )\n\npanel = screen(board.D5, board.D25, board.D24)\n\ndef point(origin, angle, length):\n    x, y = origin\n    return (x + round(length*cos(angle)), y + round(length*sin(angle)))\n\ndef snowflake(size, ink):\n    frame = Image.new(\"RGB\", (240, 240), \"#132348\")\n    pen = ImageDraw.Draw(frame)\n    center = (120, 120)\n    for arm in range(6):\n        angle = arm * tau / 6\n        pen.line([center, point(center, angle, 104)], fill=ink, width=4)\n        for radius in (42, 68):\n            root = point(center, angle, radius)\n            for side in (-1, 1):\n                tip = point(root, angle + side*tau/8, size)\n                pen.line([root, tip], fill=ink, width=3)\n    panel.image(frame)\n\ninks = [\"white\", \"gold\", \"#75efde\", \"#ff91ad\"]\nprint(\"Turn to grow branches. Click to change color.\")\nwith RotaryEncoder(17, 27, max_steps=16) as dial, Button(22, bounce_time=0.05) as key:\n    color = 0\n    held = False\n    last = None\n    while True:\n        down = key.is_pressed\n        if down and not held:\n            color = (color + 1) % len(inks)\n        held = down\n        design = (20 + dial.steps, inks[color])\n        if design != last:\n            snowflake(*design)\n            last = design\n        sleep(0.02)",
+      "code": "\"\"\"\nLevel 29: Snowflake Studio — Grow a six-arm snowflake with a rotary encoder.\n\"\"\"\n\nfrom gpiozero import RotaryEncoder, Button\nfrom math import cos, sin, tau\n# Shared ST7789 SPI display setup (240x240 pixels)\nfrom time import sleep\nimport board\nfrom digitalio import DigitalInOut\nfrom adafruit_rgb_display import st7789\nfrom PIL import Image, ImageDraw\n\nspi = board.SPI()\n\ndef screen(select, data, reset):\n    \"\"\"Create an ST7789 display object on the shared SPI bus.\"\"\"\n    return st7789.ST7789(\n        spi,\n        cs=DigitalInOut(select),\n        dc=DigitalInOut(data),\n        rst=DigitalInOut(reset),\n        width=240,\n        height=240,\n        y_offset=80,\n        rotation=180,\n    )\n\npanel = screen(board.D5, board.D25, board.D24)\n\ndef point(origin, angle, length):\n    \"\"\"Find the end coordinates of a line given a start point, angle, and length.\"\"\"\n    x, y = origin\n    end_x = x + round(length * cos(angle))\n    end_y = y + round(length * sin(angle))\n    return (end_x, end_y)\n\ndef draw_snowflake(branch_size, ink):\n    \"\"\"Draw six symmetric arms and push the image to the display.\"\"\"\n    frame = Image.new(\"RGB\", (240, 240), \"#132348\")\n    pen = ImageDraw.Draw(frame)\n    center = (120, 120)\n\n    for arm in range(6):\n        angle = arm * tau / 6\n        pen.line([center, point(center, angle, 104)], fill=ink, width=4)\n        for radius in (42, 68):\n            root = point(center, angle, radius)\n            for side in (-1, 1):\n                tip = point(root, angle + side * tau / 8, branch_size)\n                pen.line([root, tip], fill=ink, width=3)\n\n    panel.image(frame)\n\ninks = [\"white\", \"gold\", \"#75efde\", \"#ff91ad\"]\nprint(\"Turn to grow branches. Click to change color.\")\n\nwith RotaryEncoder(17, 27, max_steps=16) as dial, Button(22, bounce_time=0.05) as click_button:\n    color_index = 0\n    was_pressed = False\n    last_design = None\n\n    try:\n        while True:\n            is_down = click_button.is_pressed\n            if is_down and not was_pressed:\n                color_index = (color_index + 1) % len(inks)\n            was_pressed = is_down\n\n            # Only redraw when the size or ink actually changes\n            design = (20 + dial.steps, inks[color_index])\n            if design != last_design:\n                draw_snowflake(*design)\n                last_design = design\n\n            sleep(0.02)\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
         {
+          "section": "Polar Coordinates",
+          "explanation": "`point()` converts an angle and length into screen `(x, y)` coordinates using `cos` and `sin`."
+        },
+        {
           "section": "Repeat a branch six times",
-          "explanation": "tau is one full turn in radians. Each arm starts one sixth of a turn after the last. A pair of smaller lines points to either side."
+          "explanation": "`tau` is one full turn in radians. Each arm starts one sixth of a turn after the last, with matching side branches pointing left and right."
         },
         {
           "section": "Redraw only on change",
-          "explanation": "The pair of length and color uniquely describes a picture. Checking it against last avoids sending identical frames."
+          "explanation": "Comparing `(branch_size, ink)` against `last_design` avoids re-sending identical frames when the dial is still."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "The `with` block closes the rotary encoder and push button cleanly when you press Ctrl+C."
         }
       ],
       "conceptDeepDive": {
@@ -5293,15 +5421,23 @@
         ],
         "explanation": "Both panels receive the same clock and data. Each listens only when its own CS signal selects it. Separate reset wires keep the second panel from resetting the first."
       },
-      "code": "from random import sample\nfrom gpiozero import RotaryEncoder, Button\nfrom time import sleep\nimport board\nfrom digitalio import DigitalInOut\nfrom adafruit_rgb_display import st7789\nfrom PIL import Image, ImageDraw\n\nspi = board.SPI()\n\ndef screen(select, data, reset):\n    return st7789.ST7789(\n        spi, cs=DigitalInOut(select), dc=DigitalInOut(data),\n        rst=DigitalInOut(reset), width=240, height=240,\n        y_offset=80, rotation=180\n    )\n\npanel = screen(board.D5, board.D25, board.D24)\nartist = screen(board.D6, board.D23, board.D12)\n\ndef draw(display, tiles, cursor, label):\n    frame = Image.new(\"RGB\", (240, 240), \"#11243b\")\n    pen = ImageDraw.Draw(frame)\n    pen.text((22, 8), label, fill=\"white\")\n    for i in range(16):\n        x = 22 + (i % 4) * 50\n        y = 29 + (i // 4) * 50\n        pen.rectangle((x, y, x+44, y+44),\n                      fill=\"#6af0df\" if i in tiles else \"#29435e\",\n                      outline=\"gold\" if i == cursor else \"#385674\", width=3)\n    display.image(frame)\n\ntarget = set(sample(range(16), 5))\ntiles = set()\nwins = 0\nmessage = \"Copy five tiles\"\nprint(\"Caller sees the target. Artist turns and clicks.\")\nwith RotaryEncoder(17, 27, max_steps=0) as dial, Button(22, bounce_time=0.05) as ink, Button(16, bounce_time=0.05) as check:\n    idle = check.is_pressed\n    drawing = checking = False\n    last = None\n    draw(panel, target, None, \"Caller / describe this\")\n    while True:\n        cursor = dial.steps % 16\n        mark, test = ink.is_pressed, check.is_pressed != idle\n        if mark and not drawing:\n            tiles.symmetric_difference_update({cursor})\n            message = \"Ready to check?\"\n        if test and not checking:\n            if tiles == target:\n                wins += 1\n                tiles.clear()\n                target = set(sample(range(16), 5))\n                message = f\"Matched! Wins {wins}\"\n                draw(panel, target, None, \"New round / swap roles\")\n            else:\n                message = f\"{len(tiles ^ target)} tiles differ\"\n            print(message)\n        drawing, checking = mark, test\n        state = (cursor, frozenset(tiles), message)\n        if state != last:\n            draw(artist, tiles, cursor, message)\n            last = state\n        sleep(0.02)",
+      "code": "\"\"\"\nLevel 30: Two-Screen Tile Team — A two-player puzzle across two SPI displays.\n\"\"\"\n\nfrom random import sample\nfrom gpiozero import RotaryEncoder, Button\n# Shared ST7789 SPI display setup (240x240 pixels)\nfrom time import sleep\nimport board\nfrom digitalio import DigitalInOut\nfrom adafruit_rgb_display import st7789\nfrom PIL import Image, ImageDraw\n\nspi = board.SPI()\n\ndef screen(select, data, reset):\n    \"\"\"Create an ST7789 display object on the shared SPI bus.\"\"\"\n    return st7789.ST7789(\n        spi,\n        cs=DigitalInOut(select),\n        dc=DigitalInOut(data),\n        rst=DigitalInOut(reset),\n        width=240,\n        height=240,\n        y_offset=80,\n        rotation=180,\n    )\n\npanel = screen(board.D5, board.D25, board.D24)\n\n# Second display shares the SPI bus with its own CS, DC, and RESET pins\nartist_screen = screen(board.D6, board.D23, board.D12)\n\ndef draw_board(display, tiles, cursor, label):\n    \"\"\"Draw a 4x4 grid of tiles and an optional gold cursor on one screen.\"\"\"\n    frame = Image.new(\"RGB\", (240, 240), \"#11243b\")\n    pen = ImageDraw.Draw(frame)\n    pen.text((22, 8), label, fill=\"white\")\n\n    for index in range(16):\n        col = index % 4\n        row = index // 4\n        x = 22 + col * 50\n        y = 29 + row * 50\n        fill_color = \"#6af0df\" if index in tiles else \"#29435e\"\n        border_color = \"gold\" if index == cursor else \"#385674\"\n        pen.rectangle((x, y, x + 44, y + 44), fill=fill_color, outline=border_color, width=3)\n\n    display.image(frame)\n\n# Pick 5 random tiles for the first secret constellation\ntarget_tiles = set(sample(range(16), 5))\nartist_tiles = set()\nwins = 0\nmessage = \"Copy five tiles\"\n\nprint(\"Caller sees the target. Artist turns and clicks.\")\n\nwith RotaryEncoder(17, 27, max_steps=0) as dial, \\\n     Button(22, bounce_time=0.05) as toggle_button, \\\n     Button(16, bounce_time=0.05) as check_button:\n    idle_check = check_button.is_pressed\n    was_toggling = False\n    was_checking = False\n    last_state = None\n\n    # Show the secret pattern on the Caller's screen\n    draw_board(panel, target_tiles, None, \"Caller / describe this\")\n\n    try:\n        while True:\n            cursor = dial.steps % 16\n            is_toggling = toggle_button.is_pressed\n            is_checking = check_button.is_pressed != idle_check\n\n            # Artist clicks the encoder shaft to flip the highlighted tile\n            if is_toggling and not was_toggling:\n                artist_tiles.symmetric_difference_update({cursor})\n                message = \"Ready to check?\"\n\n            # Caller presses the yellow button to compare the two boards\n            if is_checking and not was_checking:\n                if artist_tiles == target_tiles:\n                    wins += 1\n                    artist_tiles.clear()\n                    target_tiles = set(sample(range(16), 5))\n                    message = f\"Matched! Wins {wins}\"\n                    draw_board(panel, target_tiles, None, \"New round / swap roles\")\n                else:\n                    difference = len(artist_tiles ^ target_tiles)\n                    message = f\"{difference} tiles differ\"\n                print(message)\n\n            was_toggling = is_toggling\n            was_checking = is_checking\n\n            # Update the Artist screen only when the cursor, tiles, or status changes\n            state = (cursor, frozenset(artist_tiles), message)\n            if state != last_state:\n                draw_board(artist_screen, artist_tiles, cursor, message)\n                last_state = state\n\n            sleep(0.02)\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
         {
+          "section": "Two Screens on One SPI Bus",
+          "explanation": "`panel` (Caller) and `artist_screen` (Artist) share SPI clock and data, while separate `CS` pins let the Pi update one screen without disturbing the other."
+        },
+        {
           "section": "Find a tile",
-          "explanation": "Cells run from 0 to 15 across four rows. Remainder by four gives a column, integer division by four gives a row. Turning left from zero wraps to 15."
+          "explanation": "Cells run from `0` to `15` across four rows. `index % 4` gives the column, `index // 4` gives the row, and `dial.steps % 16` wraps around smoothly."
         },
         {
           "section": "Compare two pictures",
-          "explanation": "Each set contains the lit cell numbers. Toggling adds an absent number or removes a present one. The ^ operator finds squares lit on exactly one screen."
+          "explanation": "Each set holds the lit tile numbers. `symmetric_difference_update` flips one tile on or off, and `artist_tiles ^ target_tiles` counts how many tiles still differ."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Press Ctrl+C to finish the match and release the encoder and buttons cleanly."
         }
       ],
       "conceptDeepDive": {
@@ -5382,8 +5518,12 @@
         ],
         "explanation": "The two boards respond differently to light. Give each its own uncovered starting value."
       },
-      "code": "from gpiozero import MCP3008\nfrom time import sleep\n\nwith MCP3008(0) as left, MCP3008(1) as right:\n    a, b = left.value, right.value\n    print(\"Ready\", a, b)\n    armed = True\n    while True:\n        x, y = abs(left.value - a), abs(right.value - b)\n        if armed and max(x, y) > 0.08:\n            print(\"Tie\" if min(x, y) > 0.08 else \"Left\" if x > y else \"Right\")\n            armed = False\n        if max(x, y) < 0.04:\n            armed = True\n        sleep(0.02)",
+      "code": "\"\"\"\nLevel 31: Shadow Photo Finish — Detect which light sensor a moving shadow crosses first.\n\"\"\"\n\nfrom gpiozero import MCP3008\nfrom time import sleep\n\nwith MCP3008(0) as left_sensor, MCP3008(1) as right_sensor:\n    # Save each sensor's uncovered room-light baseline\n    left_base = left_sensor.value\n    right_base = right_sensor.value\n    print(\"Ready\", round(left_base, 3), round(right_base, 3))\n    armed = True\n\n    try:\n        while True:\n            left_change = abs(left_sensor.value - left_base)\n            right_change = abs(right_sensor.value - right_base)\n\n            # Call the winner on the first crossing above 0.08\n            if armed and max(left_change, right_change) > 0.08:\n                if min(left_change, right_change) > 0.08:\n                    print(\"Tie\")\n                elif left_change > right_change:\n                    print(\"Left\")\n                else:\n                    print(\"Right\")\n                armed = False\n\n            # Rearm once both sensors return close to room light\n            if max(left_change, right_change) < 0.04:\n                armed = True\n\n            sleep(0.02)\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
+        {
+          "section": "MCP3008 Analog Setup",
+          "explanation": "`MCP3008(channel)` reads each analog sensor as a number from `0.0` to `1.0` over SPI. The `with` block closes the SPI channels automatically on exit."
+        },
         {
           "section": "Baseline subtraction",
           "explanation": "Absolute changes catch both rising and falling signals. The first crossing wins until both readings return close to home."
@@ -5391,6 +5531,10 @@
         {
           "section": "Try it together",
           "explanation": "Start uncovered in steady light. Move slowly from left to right until both are covered. Clear the card and repeat the other way."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Wrapping the loop in `try` / `except KeyboardInterrupt` lets you press Ctrl+C to stop cleanly."
         }
       ],
       "conceptDeepDive": {
@@ -5464,8 +5608,12 @@
         ],
         "explanation": "The TEMT6000 detects visible light. The knob provides a second voltage for comparison."
       },
-      "code": "from gpiozero import MCP3008\nfrom time import sleep\n\nwith MCP3008(0) as dial, MCP3008(1) as sky:\n    lit = False\n    while True:\n        cut, light = dial.value, sky.value\n        if light < cut - 0.015:\n            lit = True\n        elif light > cut + 0.015:\n            lit = False\n        print(f\"{cut:.3f} {light:.3f}\", \" ***** \" if lit else \"   .   \")\n        sleep(0.2)",
+      "code": "\"\"\"\nLevel 32: Dusk Lantern — Use a dial to set the brightness threshold with hysteresis.\n\"\"\"\n\nfrom gpiozero import MCP3008\nfrom time import sleep\n\n# Small buffer around the cutoff prevents flickering right at dusk\nHYSTERESIS = 0.015\n\nwith MCP3008(0) as dial, MCP3008(1) as sky_sensor:\n    lantern_lit = False\n\n    try:\n        while True:\n            cutoff = dial.value\n            light_level = sky_sensor.value\n\n            if light_level < cutoff - HYSTERESIS:\n                lantern_lit = True\n            elif light_level > cutoff + HYSTERESIS:\n                lantern_lit = False\n\n            lantern = \" ***** \" if lantern_lit else \"   .   \"\n            print(f\"{cutoff:.3f} {light_level:.3f}\", lantern)\n            sleep(0.2)\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
+        {
+          "section": "MCP3008 Analog Setup",
+          "explanation": "`MCP3008(channel)` reads each analog sensor as a number from `0.0` to `1.0` over SPI. The `with` block closes the SPI channels automatically on exit."
+        },
         {
           "section": "Hysteresis",
           "explanation": "Separate on and off thresholds keep the lantern steady when the reading jitters near dusk."
@@ -5473,6 +5621,10 @@
         {
           "section": "Try it together",
           "explanation": "Turn the dial until the two numbers are close. Shade and uncover the sensor. Take turns making dusk last as long as possible."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Wrapping the loop in `try` / `except KeyboardInterrupt` lets you press Ctrl+C to stop cleanly."
         }
       ],
       "conceptDeepDive": {
@@ -5545,8 +5697,12 @@
         ],
         "explanation": "The module already provides a changing signal. Its unknown bead constants make a degree scale unreliable."
       },
-      "code": "from gpiozero import MCP3008\nfrom time import sleep\n\nwith MCP3008(0) as bead:\n    room = sum(bead.value for _ in range(20)) / 20\n    print(\"Warm the bead now\")\n    sleep(15)\n    print(\"Place it inside the mitten\")\n    for seconds in range(0, 61, 5):\n        print(seconds, round(abs(bead.value - room), 4))\n        sleep(5)",
+      "code": "\"\"\"\nLevel 33: Great Mitten Bake-Off — Track how fast a warmed thermistor cools over 60 seconds.\n\"\"\"\n\nfrom gpiozero import MCP3008\nfrom time import sleep\n\nwith MCP3008(0) as bead:\n    try:\n        # Average 20 quick samples to establish room baseline\n        room_baseline = sum(bead.value for _ in range(20)) / 20\n\n        print(\"Warm the bead now\")\n        sleep(15)\n\n        print(\"Place it inside the mitten\")\n        for seconds in range(0, 61, 5):\n            remaining_change = round(abs(bead.value - room_baseline), 4)\n            print(seconds, remaining_change)\n            sleep(5)\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
+        {
+          "section": "MCP3008 Analog Setup",
+          "explanation": "`MCP3008(channel)` reads each analog sensor as a number from `0.0` to `1.0` over SPI. The `with` block closes the SPI channels automatically on exit."
+        },
         {
           "section": "Fair tests",
           "explanation": "Average twenty samples, then report the distance from that starting point every five seconds."
@@ -5554,6 +5710,10 @@
         {
           "section": "Try it together",
           "explanation": "At the prompt, warm the insulated bead between fingers for 15 seconds. Place it inside one mitten, keeping the board outside. Repeat from room temperature with the other."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Wrapping the loop in `try` / `except KeyboardInterrupt` lets you press Ctrl+C to stop cleanly."
         }
       ],
       "conceptDeepDive": {
@@ -5624,8 +5784,12 @@
         ],
         "explanation": "Two sliding contacts move with the stick. Its push switch is a separate control."
       },
-      "code": "from gpiozero import MCP3008\nfrom time import sleep\n\ndef step(delta):\n    return 1 if delta > 0.2 else -1 if delta < -0.2 else 0\n\nwith MCP3008(0) as x, MCP3008(1) as y:\n    cx, cy = x.value, y.value\n    paper = [[\".\"] * 17 for _ in range(9)]\n    col, row = 8, 4\n    while True:\n        col = max(0, min(16, col + step(x.value - cx)))\n        row = max(0, min(8, row + step(y.value - cy)))\n        paper[row][col] = \"*\"\n        print(\"\\n\".join(\" \".join(line) for line in paper))\n        sleep(0.2)",
+      "code": "\"\"\"\nLevel 34: Joystick Snow Printer — Draw a trail across a terminal grid with a joystick.\n\"\"\"\n\nfrom gpiozero import MCP3008\nfrom time import sleep\n\ndef direction_step(delta):\n    \"\"\"Turn a joystick offset into -1, 0, or +1 with a center dead zone.\"\"\"\n    if delta > 0.2:\n        return 1\n    if delta < -0.2:\n        return -1\n    return 0\n\nwith MCP3008(0) as stick_x, MCP3008(1) as stick_y:\n    center_x = stick_x.value\n    center_y = stick_y.value\n\n    # Create a 17x9 drawing grid and start the cursor in the middle\n    paper = [[\".\"] * 17 for _ in range(9)]\n    col, row = 8, 4\n\n    try:\n        while True:\n            col = max(0, min(16, col + direction_step(stick_x.value - center_x)))\n            row = max(0, min(8, row + direction_step(stick_y.value - center_y)))\n            paper[row][col] = \"*\"\n            print(\"\\n\".join(\" \".join(line) for line in paper))\n            sleep(0.2)\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
+        {
+          "section": "MCP3008 Analog Setup",
+          "explanation": "`MCP3008(channel)` reads each analog sensor as a number from `0.0` to `1.0` over SPI. The `with` block closes the SPI channels automatically on exit."
+        },
         {
           "section": "Coordinate mapping",
           "explanation": "Each axis becomes a step of −1, 0 or 1. Clamping keeps the pen inside the paper."
@@ -5633,6 +5797,10 @@
         {
           "section": "Try it together",
           "explanation": "Release the stick at launch. Move toward each corner, then sketch an initial. Restart to erase."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Wrapping the loop in `try` / `except KeyboardInterrupt` lets you press Ctrl+C to stop cleanly."
         }
       ],
       "conceptDeepDive": {
@@ -5705,8 +5873,12 @@
         ],
         "explanation": "Each player needs two channels. Different boards can reverse an axis even with the same orientation."
       },
-      "code": "from gpiozero import MCP3008\nfrom time import monotonic, sleep\n\nwith MCP3008(0) as a, MCP3008(1) as b, MCP3008(2) as c, MCP3008(3) as d:\n    pins = [a, b, c, d]\n    center = [p.value for p in pins]\n    start, score, ready = None, 0, True\n    while True:\n        moves = [round(p.value - base, 2) for p, base in zip(pins, center)]\n        x, y, u, v = moves\n        if max(map(abs, moves)) < 0.12:\n            ready = True\n        if ready and max(abs(x), abs(y)) > 0.25 and max(abs(x-u), abs(y-v)) < 0.15:\n            if start is None:\n                start = monotonic()\n            if monotonic() - start >= 1:\n                score += 1\n                ready = False\n        else:\n            start = None\n        print(moves, \"Snowflakes\", score)\n        sleep(0.1)",
+      "code": "\"\"\"\nLevel 35: Mirror Mitts — Hold two joysticks in matching directions for 1 second to score.\n\"\"\"\n\nfrom gpiozero import MCP3008\nfrom time import monotonic, sleep\n\nwith MCP3008(0) as p1_x, MCP3008(1) as p1_y, MCP3008(2) as p2_x, MCP3008(3) as p2_y:\n    channels = [p1_x, p1_y, p2_x, p2_y]\n    centers = [ch.value for ch in channels]\n\n    hold_start = None\n    score = 0\n    ready = True\n\n    try:\n        while True:\n            moves = [round(ch.value - base, 2) for ch, base in zip(channels, centers)]\n            x1, y1, x2, y2 = moves\n\n            # Rearm once both sticks return near center\n            if max(abs(value) for value in moves) < 0.12:\n                ready = True\n\n            # Both players must push away from center in a matching direction\n            away_from_center = max(abs(x1), abs(y1)) > 0.25\n            sticks_match = max(abs(x1 - x2), abs(y1 - y2)) < 0.15\n\n            if ready and away_from_center and sticks_match:\n                if hold_start is None:\n                    hold_start = monotonic()\n                if monotonic() - hold_start >= 1:\n                    score += 1\n                    ready = False\n            else:\n                hold_start = None\n\n            print(moves, \"Snowflakes\", score)\n            sleep(0.1)\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
+        {
+          "section": "MCP3008 Analog Setup",
+          "explanation": "`MCP3008(channel)` reads each analog sensor as a number from `0.0` to `1.0` over SPI. The `with` block closes the SPI channels automatically on exit."
+        },
         {
           "section": "Four-channel sampling",
           "explanation": "Subtract four rest readings. A timer runs only while both axes match and the leader is away from center."
@@ -5714,6 +5886,10 @@
         {
           "section": "Try it together",
           "explanation": "Face both sticks the same way. Release at launch, then agree on a corner. Return both to center between scores."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Wrapping the loop in `try` / `except KeyboardInterrupt` lets you press Ctrl+C to stop cleanly."
         }
       ],
       "conceptDeepDive": {
@@ -5786,8 +5962,12 @@
         ],
         "explanation": "One sensor sets the gap between cues while the other selects a word. The players make the sounds."
       },
-      "code": "from gpiozero import MCP3008\nfrom time import monotonic, sleep\n\nwith MCP3008(0) as tempo, MCP3008(1) as light:\n    print(\"Sweep your shadow now\")\n    low, high = 1, 0\n    end = monotonic() + 5\n    while monotonic() < end:\n        value = light.value\n        low, high = min(low, value), max(high, value)\n        sleep(0.05)\n    if high - low < 0.02:\n        print(\"Try again with more contrast\")\n    else:\n        while True:\n            fraction = (light.value - low) / (high - low)\n            index = max(0, min(2, int(fraction * 3)))\n            print([\"Drums\", \"Rest\", \"Bells\"][index])\n            sleep(1.1 - tempo.value * 0.8)",
+      "code": "\"\"\"\nLevel 36: Invisible Orchestra — Set tempo with a dial and cue sections with a shadow.\n\"\"\"\n\nfrom gpiozero import MCP3008\nfrom time import monotonic, sleep\n\nsections = [\"Drums\", \"Rest\", \"Bells\"]\n\nwith MCP3008(0) as tempo_dial, MCP3008(1) as light_sensor:\n    try:\n        # Step 1: calibrate minimum and maximum light for 5 seconds\n        print(\"Sweep your shadow now\")\n        low_light, high_light = 1.0, 0.0\n        calibration_end = monotonic() + 5\n        while monotonic() < calibration_end:\n            reading = light_sensor.value\n            low_light = min(low_light, reading)\n            high_light = max(high_light, reading)\n            sleep(0.05)\n\n        if high_light - low_light < 0.02:\n            print(\"Try again with more contrast\")\n        else:\n            # Step 2: map current light to one of three orchestra sections\n            while True:\n                fraction = (light_sensor.value - low_light) / (high_light - low_light)\n                bucket = max(0, min(2, int(fraction * 3)))\n                print(sections[bucket])\n                beat_delay = 1.1 - tempo_dial.value * 0.8\n                sleep(beat_delay)\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
+        {
+          "section": "MCP3008 Analog Setup",
+          "explanation": "`MCP3008(channel)` reads each analog sensor as a number from `0.0` to `1.0` over SPI. The `with` block closes the SPI channels automatically on exit."
+        },
         {
           "section": "Buckets",
           "explanation": "Split the observed light span into thirds. Clamp the result so a brighter lamp cannot select a missing instrument."
@@ -5795,6 +5975,10 @@
         {
           "section": "Try it together",
           "explanation": "Show the cell full room light and then shade it during the first five seconds. Assign each player an instrument and clap when it appears."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Wrapping the loop in `try` / `except KeyboardInterrupt` lets you press Ctrl+C to stop cleanly."
         }
       ],
       "conceptDeepDive": {
@@ -5866,8 +6050,12 @@
         ],
         "explanation": "A microphone module may expose a changing analog voltage or only a threshold signal. This experiment needs the former."
       },
-      "code": "from gpiozero import MCP3008\nfrom time import sleep\n\nwith MCP3008(0) as mic:\n    while True:\n        batch = [mic.value for _ in range(150)]\n        span = max(batch) - min(batch)\n        print(f\"{span:.3f}\", \"#\" * min(50, round(span * 120)))\n        sleep(0.05)",
+      "code": "\"\"\"\nLevel 37: Wrapping Paper Sound Lab — Compare short sound bursts as terminal bars.\n\"\"\"\n\nfrom gpiozero import MCP3008\nfrom time import sleep\n\nwith MCP3008(0) as mic:\n    try:\n        while True:\n            # Collect 150 rapid samples and measure peak-to-peak swing\n            samples = [mic.value for _ in range(150)]\n            span = max(samples) - min(samples)\n            bar_length = min(50, round(span * 120))\n            print(f\"{span:.3f}\", \"#\" * bar_length)\n            sleep(0.05)\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
+        {
+          "section": "MCP3008 Analog Setup",
+          "explanation": "`MCP3008(channel)` reads each analog sensor as a number from `0.0` to `1.0` over SPI. The `with` block closes the SPI channels automatically on exit."
+        },
         {
           "section": "Peak-to-peak range",
           "explanation": "The largest sample minus the smallest ignores a steady offset. A cap keeps the bars inside the terminal."
@@ -5875,6 +6063,10 @@
         {
           "section": "Try it together",
           "explanation": "Watch five quiet bars, then crinkle two papers at the same distance. Compare several tries at ordinary room volume."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Wrapping the loop in `try` / `except KeyboardInterrupt` lets you press Ctrl+C to stop cleanly."
         }
       ],
       "conceptDeepDive": {
@@ -5948,8 +6140,12 @@
         ],
         "explanation": "The knob holds a position while the spring-loaded stick returns to the center."
       },
-      "code": "from gpiozero import MCP3008\nfrom time import sleep\n\nwith MCP3008(0) as dial, MCP3008(1) as stick:\n    message, center, ready = \"\", stick.value, True\n    while True:\n        letter = \"ABCDEFGHIJKLMNOPQRSTUVWXYZ \"[int(dial.value * 26.99)]\n        delta = abs(stick.value - center)\n        if ready and delta > 0.25:\n            message += letter\n            ready = False\n        if delta < 0.1:\n            ready = True\n        print(message + \"[\" + letter + \"]\")\n        sleep(0.15)",
+      "code": "\"\"\"\nLevel 38: Whiteout Code Wheel — Pick letters with a dial and stamp them with a joystick.\n\"\"\"\n\nfrom gpiozero import MCP3008\nfrom time import sleep\n\nalphabet = \"ABCDEFGHIJKLMNOPQRSTUVWXYZ \"\n\nwith MCP3008(0) as dial, MCP3008(1) as stick:\n    message = \"\"\n    center = stick.value\n    ready = True\n\n    try:\n        while True:\n            # Map the dial (0.0–1.0) onto the 27 characters (A–Z plus space)\n            letter = alphabet[int(dial.value * 26.99)]\n            delta = abs(stick.value - center)\n\n            # Stamp the selected letter when the stick is pushed sideways\n            if ready and delta > 0.25:\n                message += letter\n                ready = False\n            if delta < 0.1:\n                ready = True\n\n            print(message + \"[\" + letter + \"]\")\n            sleep(0.15)\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
+        {
+          "section": "MCP3008 Analog Setup",
+          "explanation": "`MCP3008(channel)` reads each analog sensor as a number from `0.0` to `1.0` over SPI. The `with` block closes the SPI channels automatically on exit."
+        },
         {
           "section": "Alphabet indexing",
           "explanation": "Map 0 through 1 to 27 positions including a space. Require a return to center before stamping again."
@@ -5957,6 +6153,10 @@
         {
           "section": "Try it together",
           "explanation": "Start with the stick centered. Turn the knob to choose a letter, then push sideways and release. Let your partner spell the next word."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Wrapping the loop in `try` / `except KeyboardInterrupt` lets you press Ctrl+C to stop cleanly."
         }
       ],
       "conceptDeepDive": {
@@ -6030,8 +6230,12 @@
         ],
         "explanation": "The light-dependent resistor and phototransistor can have different response curves."
       },
-      "code": "from gpiozero import MCP3008\nfrom time import sleep\n\ndef scale(value, dark, bright):\n    if abs(bright - dark) < 0.02:\n        return \"weak signal\"\n    return str(round(100 * (value - dark) / (bright - dark))) + \"%\"\n\nwith MCP3008(0) as left, MCP3008(1) as right:\n    bright = left.value, right.value\n    print(\"COVER for five seconds\")\n    sleep(5)\n    dark = left.value, right.value\n    print(\"TEST\")\n    while True:\n        print(scale(left.value, dark[0], bright[0]),\n              scale(right.value, dark[1], bright[1]))\n        sleep(0.5)",
+      "code": "\"\"\"\nLevel 39: Paper Eclipse — Compare light transmission percentages across two sensors.\n\"\"\"\n\nfrom gpiozero import MCP3008\nfrom time import sleep\n\ndef to_percent(value, dark_ref, bright_ref):\n    \"\"\"Scale a reading between 0% (dark) and 100% (bright).\"\"\"\n    if abs(bright_ref - dark_ref) < 0.02:\n        return \"weak signal\"\n    percent = round(100 * (value - dark_ref) / (bright_ref - dark_ref))\n    return f\"{percent}%\"\n\nwith MCP3008(0) as left_sensor, MCP3008(1) as right_sensor:\n    try:\n        # Two-point calibration: uncovered (bright) then covered (dark)\n        bright_left, bright_right = left_sensor.value, right_sensor.value\n        print(\"COVER for five seconds\")\n        sleep(5)\n        dark_left, dark_right = left_sensor.value, right_sensor.value\n\n        print(\"TEST\")\n        while True:\n            left_pct = to_percent(left_sensor.value, dark_left, bright_left)\n            right_pct = to_percent(right_sensor.value, dark_right, bright_right)\n            print(left_pct, right_pct)\n            sleep(0.5)\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
+        {
+          "section": "MCP3008 Analog Setup",
+          "explanation": "`MCP3008(channel)` reads each analog sensor as a number from `0.0` to `1.0` over SPI. The `with` block closes the SPI channels automatically on exit."
+        },
         {
           "section": "Two-point calibration",
           "explanation": "Assign the covered reading zero and uncovered reading one hundred. Skip tiny spans to avoid dividing by almost zero."
@@ -6039,6 +6243,10 @@
         {
           "section": "Try it together",
           "explanation": "Start with both uncovered. At COVER, block both with opaque card. At TEST, swap in a sheet of paper. Compare two layers with one."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Wrapping the loop in `try` / `except KeyboardInterrupt` lets you press Ctrl+C to stop cleanly."
         }
       ],
       "conceptDeepDive": {
@@ -6111,8 +6319,12 @@
         ],
         "explanation": "The dial selects a fixed location. The stick controls acceleration, so releasing it still leaves some motion."
       },
-      "code": "from gpiozero import MCP3008\nfrom time import sleep\n\nwith MCP3008(0) as pad, MCP3008(1) as stick:\n    middle, x, speed, streak = stick.value, 15, 0, 0\n    while streak < 10:\n        target = round(30 * pad.value)\n        speed = 0.84 * speed + (stick.value - middle)\n        x = max(0, min(30, x + speed))\n        close = abs(round(x) - target) <= 1 and abs(speed) < 0.3\n        streak = streak + 1 if close else 0\n        track = [\".\"] * 31\n        track[target] = \"+\"\n        track[round(x)] = \"*\" if close else \"o\"\n        print(\"\".join(track), streak)\n        sleep(0.12)\n    print(\"Safe landing!\")",
+      "code": "\"\"\"\nLevel 40: Snowdrift Landing — Brake a drifting sled onto a moving landing pad.\n\"\"\"\n\nfrom gpiozero import MCP3008\nfrom time import sleep\n\nwith MCP3008(0) as pad_dial, MCP3008(1) as stick:\n    stick_center = stick.value\n    position = 15.0\n    speed = 0.0\n    steady_frames = 0\n\n    try:\n        while steady_frames < 10:\n            target = round(30 * pad_dial.value)\n\n            # Keep 84% of prior speed (low friction) and add stick thrust\n            speed = 0.84 * speed + (stick.value - stick_center)\n            position = max(0, min(30, position + speed))\n\n            # Count consecutive frames lined up and nearly stopped\n            on_target = abs(round(position) - target) <= 1 and abs(speed) < 0.3\n            steady_frames = steady_frames + 1 if on_target else 0\n\n            track = [\".\"] * 31\n            track[target] = \"+\"\n            track[round(position)] = \"*\" if on_target else \"o\"\n            print(\"\".join(track), steady_frames)\n            sleep(0.12)\n\n        print(\"Safe landing!\")\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
+        {
+          "section": "MCP3008 Analog Setup",
+          "explanation": "`MCP3008(channel)` reads each analog sensor as a number from `0.0` to `1.0` over SPI. The `with` block closes the SPI channels automatically on exit."
+        },
         {
           "section": "Velocity",
           "explanation": "Keep 84 percent of the previous velocity at every step. Only ten consecutive steady frames count as a landing."
@@ -6120,6 +6332,10 @@
         {
           "section": "Try it together",
           "explanation": "Center the stick before starting. Aim for the plus sign. A star means the sled is lined up and slow enough. Hold for ten frames."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Wrapping the loop in `try` / `except KeyboardInterrupt` lets you press Ctrl+C to stop cleanly."
         }
       ],
       "conceptDeepDive": {
@@ -6186,8 +6402,12 @@
         ],
         "explanation": "A paper ticket interrupts the light path across the slot. Thin translucent paper may let infrared through."
       },
-      "code": "from gpiozero import DigitalInputDevice\nfrom time import sleep\n\nwith DigitalInputDevice(17, pull_up=True) as gate:\n    clear, total, inside = gate.value, 0, False\n    print(\"Tickets\", total)\n    while True:\n        blocked = gate.value != clear\n        if blocked and not inside:\n            total += 1\n            print(\"Tickets\", total)\n        inside = blocked\n        sleep(0.02)",
+      "code": "\"\"\"\nLevel 41: Snowline Ticket Punch — Count each card passing through an optical slot once.\n\"\"\"\n\nfrom gpiozero import DigitalInputDevice\nfrom time import sleep\n\nwith DigitalInputDevice(17, pull_up=True) as gate:\n    clear_state = gate.value\n    total = 0\n    was_blocked = False\n    print(\"Tickets\", total)\n\n    try:\n        while True:\n            is_blocked = gate.value != clear_state\n            if is_blocked and not was_blocked:\n                total += 1\n                print(\"Tickets\", total)\n            was_blocked = is_blocked\n            sleep(0.02)\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
+        {
+          "section": "Digital Sensor Setup",
+          "explanation": "`DigitalInputDevice(..., pull_up=True)` reads the sensor's resting state at startup so the code detects changes regardless of board polarity."
+        },
         {
           "section": "Edge detection",
           "explanation": "Remember whether the last reading was blocked. Only the transition into the slot counts."
@@ -6195,6 +6415,10 @@
         {
           "section": "Try it together",
           "explanation": "Start with a clear slot. Slide one thin ticket through and pause halfway. Check the total stays still until the next ticket."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Wrapping the loop in `try` / `except KeyboardInterrupt` lets you press Ctrl+C to stop cleanly."
         }
       ],
       "conceptDeepDive": {
@@ -6263,8 +6487,12 @@
         ],
         "explanation": "The board compares reflected infrared with a threshold. Visible black ink can still reflect infrared."
       },
-      "code": "from gpiozero import DigitalInputDevice\nfrom time import monotonic, sleep\n\nwith DigitalInputDevice(17, pull_up=True) as eye:\n    white, start, word = eye.value, None, \"\"\n    print(\"Ready for stripes\")\n    while True:\n        stripe = eye.value != white\n        if stripe and start is None:\n            start = monotonic()\n        if not stripe and start is not None:\n            width = monotonic() - start\n            word += \".\" if width < 0.4 else \"-\"\n            print(word, round(width, 2))\n            start = None\n        sleep(0.01)",
+      "code": "\"\"\"\nLevel 42: Striped Story Reader — Decode narrow (.) and wide (-) tape bands by duration.\n\"\"\"\n\nfrom gpiozero import DigitalInputDevice\nfrom time import monotonic, sleep\n\nwith DigitalInputDevice(17, pull_up=True) as line_sensor:\n    white_state = line_sensor.value\n    stripe_start = None\n    message = \"\"\n    print(\"Ready for stripes\")\n\n    try:\n        while True:\n            on_stripe = line_sensor.value != white_state\n\n            # Start timing when a dark stripe enters the sensor\n            if on_stripe and stripe_start is None:\n                stripe_start = monotonic()\n\n            # Classify dot vs dash when the stripe finishes\n            if not on_stripe and stripe_start is not None:\n                duration = monotonic() - stripe_start\n                symbol = \".\" if duration < 0.4 else \"-\"\n                message += symbol\n                print(message, round(duration, 2))\n                stripe_start = None\n\n            sleep(0.01)\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
+        {
+          "section": "Digital Sensor Setup",
+          "explanation": "`DigitalInputDevice(..., pull_up=True)` reads the sensor's resting state at startup so the code detects changes regardless of board polarity."
+        },
         {
           "section": "Pulse width",
           "explanation": "Time each excursion from white. Classify it on return so the last stripe needs a white tail."
@@ -6272,6 +6500,10 @@
         {
           "section": "Try it together",
           "explanation": "Start over white. Pull steadily so narrow bands pass in about 0.2 seconds and wide ones take about 0.6. Try dot dash dot."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Wrapping the loop in `try` / `except KeyboardInterrupt` lets you press Ctrl+C to stop cleanly."
         }
       ],
       "conceptDeepDive": {
@@ -6342,8 +6574,12 @@
         ],
         "explanation": "The first gate notices a blocked slot. The second sees light bounce back from the sled."
       },
-      "code": "from gpiozero import DigitalInputDevice\nfrom time import monotonic, sleep\n\nwith DigitalInputDevice(17, pull_up=True) as a, DigitalInputDevice(27, pull_up=True) as b:\n    clear_a, clear_b = a.value, b.value\n    start, ready = None, True\n    print(\"Track open\")\n    while True:\n        first, last = a.value != clear_a, b.value != clear_b\n        if not first and not last and start is None:\n            ready = True\n        if ready and first and not last:\n            start, ready = monotonic(), False\n        if start is not None and last:\n            print(round(monotonic() - start, 3), \"seconds\")\n            start = None\n        sleep(0.005)",
+      "code": "\"\"\"\nLevel 43: Sled Run Stopwatch — Time a sled from a start gate to a reflective finish sensor.\n\"\"\"\n\nfrom gpiozero import DigitalInputDevice\nfrom time import monotonic, sleep\n\nwith DigitalInputDevice(17, pull_up=True) as start_gate, \\\n     DigitalInputDevice(27, pull_up=True) as finish_gate:\n    start_clear = start_gate.value\n    finish_clear = finish_gate.value\n    run_start = None\n    ready = True\n    print(\"Track open\")\n\n    try:\n        while True:\n            at_start = start_gate.value != start_clear\n            at_finish = finish_gate.value != finish_clear\n\n            # Rearm once both gates are clear between runs\n            if not at_start and not at_finish and run_start is None:\n                ready = True\n\n            # Start the stopwatch when the sled passes the first gate\n            if ready and at_start and not at_finish:\n                run_start = monotonic()\n                ready = False\n\n            # Stop and print elapsed time when the sled hits the finish sensor\n            if run_start is not None and at_finish:\n                elapsed = round(monotonic() - run_start, 3)\n                print(elapsed, \"seconds\")\n                run_start = None\n\n            sleep(0.005)\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
+        {
+          "section": "Digital Sensor Setup",
+          "explanation": "`DigitalInputDevice(..., pull_up=True)` reads the sensor's resting state at startup so the code detects changes regardless of board polarity."
+        },
         {
           "section": "State machine",
           "explanation": "Store a timestamp at the first gate, then ignore it until the second gate finishes the run. Both must clear before rearming."
@@ -6351,6 +6587,10 @@
         {
           "section": "Try it together",
           "explanation": "Start with both gates clear. Send the sled slowly past both, remove it, then try another run. Restart if a run stalls."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Wrapping the loop in `try` / `except KeyboardInterrupt` lets you press Ctrl+C to stop cleanly."
         }
       ],
       "conceptDeepDive": {
@@ -6420,8 +6660,12 @@
         ],
         "explanation": "The echo pulse changes length with travel time. The resistor pair reduces the echo voltage for the Pi."
       },
-      "code": "from gpiozero import DistanceSensor\nfrom time import sleep\n\nwith DistanceSensor(echo=25, trigger=24, max_distance=3) as ranger:\n    count = 0\n    while count < 5:\n        cm = ranger.distance * 100\n        count = count + 1 if 18 <= cm <= 22 else 0\n        hint = \"Back up\" if cm < 18 else \"Closer\" if cm > 22 else \"Hold\"\n        print(hint, count)\n        sleep(0.3)\n    print(\"Docked!\")",
+      "code": "\"\"\"\nLevel 44: Moon Lander Dock — Guide a box into the 18–22 cm ultrasonic docking zone.\n\"\"\"\n\nfrom gpiozero import DistanceSensor\nfrom time import sleep\n\nwith DistanceSensor(echo=25, trigger=24, max_distance=3) as ranger:\n    steady_samples = 0\n\n    try:\n        while steady_samples < 5:\n            distance_cm = ranger.distance * 100\n\n            if distance_cm < 18:\n                hint = \"Back up\"\n                steady_samples = 0\n            elif distance_cm > 22:\n                hint = \"Closer\"\n                steady_samples = 0\n            else:\n                hint = \"Hold\"\n                steady_samples += 1\n\n            print(hint, steady_samples)\n            sleep(0.3)\n\n        print(\"Docked!\")\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
+        {
+          "section": "Ultrasonic Sensor Setup",
+          "explanation": "`DistanceSensor(echo=25, trigger=24, max_distance=3)` measures echo travel time and reports distance in metres (multiply by `100` for centimetres)."
+        },
         {
           "section": "Distance bands",
           "explanation": "Convert metres to centimetres, then reset the streak after any reading outside the window."
@@ -6429,6 +6673,10 @@
         {
           "section": "Try it together",
           "explanation": "Start 40 cm away. Move slowly until the box stays between 18 and 22 cm for five samples."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Wrapping the loop in `try` / `except KeyboardInterrupt` lets you press Ctrl+C to stop cleanly."
         }
       ],
       "conceptDeepDive": {
@@ -6500,8 +6748,12 @@
         ],
         "explanation": "The flat card reflects sound more consistently than loose paper. The sensor measures the gap above it."
       },
-      "code": "from gpiozero import DistanceSensor\nfrom statistics import median\nfrom time import sleep\n\ndef gap(sensor):\n    samples = []\n    for _ in range(7):\n        samples.append(sensor.distance * 100)\n        sleep(0.15)\n    return median(samples)\n\nwith DistanceSensor(echo=25, trigger=24, max_distance=3) as ranger:\n    empty = gap(ranger)\n    print(\"Starting gap\", round(empty, 1))\n    while True:\n        print(\"Rise in cm\", round(empty - gap(ranger), 1))",
+      "code": "\"\"\"\nLevel 45: Snowfall in a Box — Measure layer depth with a 7-sample ultrasonic median.\n\"\"\"\n\nfrom gpiozero import DistanceSensor\nfrom statistics import median\nfrom time import sleep\n\ndef measure_gap_cm(sensor):\n    \"\"\"Take 7 readings and return the middle value to filter out stray echoes.\"\"\"\n    samples = []\n    for _ in range(7):\n        samples.append(sensor.distance * 100)\n        sleep(0.15)\n    return median(samples)\n\nwith DistanceSensor(echo=25, trigger=24, max_distance=3) as ranger:\n    try:\n        empty_gap = measure_gap_cm(ranger)\n        print(\"Starting gap\", round(empty_gap, 1))\n\n        while True:\n            current_gap = measure_gap_cm(ranger)\n            rise_cm = round(empty_gap - current_gap, 1)\n            print(\"Rise in cm\", rise_cm)\n    except KeyboardInterrupt:\n        print(\"\\nStopped.\")",
       "codeWalkthrough": [
+        {
+          "section": "Ultrasonic Sensor Setup",
+          "explanation": "`DistanceSensor(echo=25, trigger=24, max_distance=3)` measures echo travel time and reports distance in metres (multiply by `100` for centimetres)."
+        },
         {
           "section": "Median filtering",
           "explanation": "Sort seven measurements and use the middle one. Subtract the new gap from the initial gap."
@@ -6509,6 +6761,10 @@
         {
           "section": "Try it together",
           "explanation": "Start empty. After the first result, add dry paper under the card and move hands away. Wait for stable readings and compare with a ruler."
+        },
+        {
+          "section": "Clean Exit",
+          "explanation": "Wrapping the loop in `try` / `except KeyboardInterrupt` lets you press Ctrl+C to stop cleanly."
         }
       ],
       "conceptDeepDive": {

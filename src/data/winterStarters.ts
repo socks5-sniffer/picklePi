@@ -47,7 +47,11 @@ function starter(s: Starter): Project {
         steps: [rails, ...s.steps, run, s.tryIt], explanation: s.circuit,
       },
       code: s.code,
-      codeWalkthrough: s.walkthrough.map(([section, explanation]) => ({section, explanation})),
+      codeWalkthrough: [
+        { section: "Hardware & Resting State", explanation: "The `with` statement opens the GPIO pins and automatically releases them when the script exits. Reading each input once at startup lets the code adapt whether your board idles HIGH or LOW." },
+        ...s.walkthrough.map(([section, explanation]) => ({section, explanation})),
+        { section: "Clean Exit", explanation: "Wrapping the loop in `try` / `except KeyboardInterrupt` lets you press Ctrl+C to stop cleanly without a Python traceback." },
+      ],
       conceptDeepDive: s.science, experimentMode: s.experiment,
       troubleshooting: s.fixes.map(([issue, solution]) => ({issue, solution})),
     },
@@ -64,23 +68,39 @@ export const winterStarters: Project[] = [
     steps: [yellow],
     tryIt: "Press and hold, then let go. A 4.80 second hold should miss by 0.20 seconds. Compare three turns each.",
     circuit: "The switch changes the signal voltage. Reading it once at rest lets the program recognize a press in either direction.",
-    code: `from gpiozero import Button
+    code: `"""
+Level 16: The Five-Second Freeze — Time a button hold and see how close you get.
+"""
+
+from gpiozero import Button
 from time import monotonic, sleep
 
-target = 5
-with Button(17) as key:
-    rest = key.value
-    print("Hold for", target, "seconds. No peeking!")
-    while True:
-        while key.value == rest:
-            sleep(0.01)
-        start = monotonic()
-        sleep(0.05)
-        while key.value != rest:
-            sleep(0.01)
-        held = monotonic() - start
-        print(f"Held {held:.2f} s. Missed by {abs(held - target):.2f} s.")
-        sleep(0.15)`,
+target_seconds = 5
+
+# Open the yellow button on GPIO 17 and remember its resting signal
+with Button(17) as button:
+    resting = button.value
+    print("Hold for", target_seconds, "seconds. No peeking!")
+
+    try:
+        while True:
+            # Wait until someone presses the button
+            while button.value == resting:
+                sleep(0.01)
+
+            start_time = monotonic()
+            sleep(0.05)  # Brief pause so mechanical contacts settle
+
+            # Wait until the button is released
+            while button.value != resting:
+                sleep(0.01)
+
+            held_seconds = monotonic() - start_time
+            error_seconds = abs(held_seconds - target_seconds)
+            print(f"Held {held_seconds:.2f} s. Missed by {error_seconds:.2f} s.")
+            sleep(0.15)
+    except KeyboardInterrupt:
+        print("\\nStopped.")`,
     walkthrough: [
       ["Start and stop", "The first loop waits for a change. The second waits for a return. A short pause lets the contacts settle."],
       ["Score a turn", "Subtracting two clock readings gives the hold time. abs makes early and late releases cost the same."],
@@ -108,27 +128,41 @@ with Button(17) as key:
     ],
     tryIt: "Slide one folded card past the lever at a time. Red means keep packing. Green marks every fourth card. Hold the lever down to check it counts only once.",
     circuit: "The lever changes the input. Two independent outputs share the LED’s ground. Each color has its own resistor to limit current.",
-    code: `from gpiozero import Button, LED
+    code: `"""
+Level 17: North Pole Parcel Counter — Count items in batches of four with red/green LEDs.
+"""
+
+from gpiozero import Button, LED
 from time import sleep
 
-batch = 4
-with Button(17) as lever, LED(23) as red, LED(24) as green:
-    rest = lever.value
+batch_size = 4
+
+with Button(17) as lever, LED(23) as red_led, LED(24) as green_led:
+    resting = lever.value
     count = 0
-    red.on()
+    red_led.on()
     print("Slide in a parcel!")
-    while True:
-        if lever.value != rest:
-            count += 1
-            full = count % batch == 0
-            green.value = full
-            red.value = not full
-            print(count, "Pack the box!" if full else "Keep going")
-            sleep(0.05)
-            while lever.value != rest:
-                sleep(0.01)
-            sleep(0.05)
-        sleep(0.01)`,
+
+    try:
+        while True:
+            if lever.value != resting:
+                count += 1
+                box_full = (count % batch_size == 0)
+
+                # Switch to green on every 4th parcel, otherwise keep red lit
+                green_led.value = box_full
+                red_led.value = not box_full
+                status = "Pack the box!" if box_full else "Keep going"
+                print(count, status)
+
+                # Wait for the lever to spring back before counting again
+                sleep(0.05)
+                while lever.value != resting:
+                    sleep(0.01)
+                sleep(0.05)
+            sleep(0.01)
+    except KeyboardInterrupt:
+        print("\\nStopped.")`,
     walkthrough: [
       ["Count one edge", "Wait for the lever to spring back before checking for another parcel."],
       ["Fill a box", "The % operator finds the remainder after dividing. At 4, 8 and 12 parcels that remainder is zero."],
@@ -154,28 +188,40 @@ with Button(17) as lever, LED(23) as red, LED(24) as green:
     steps: ["Draw a snow globe on stiff card. Tape the tilt board to the back, with slack in the leads. Connect S to GPIO17 (11), VCC to 3.3 V and GND to ground. Stand the card upright."],
     tryIt: "Tip the card until the first word appears. Stand it up between clues. On the fourth tilt a fresh story begins.",
     circuit: "Inside the tilt switch, gravity changes a contact. The Pi reads two possible states, so one full tip and return makes a useful control.",
-    code: `from gpiozero import Button
+    code: `"""
+Level 18: Snow Globe Story Machine — Tip a tilt switch to deal random story prompts.
+"""
+
+from gpiozero import Button
 from random import choice
 from time import sleep
 
+# Three prompt piles: Hero, Place, and Problem
 cards = [
     ["A shy yeti", "A lost mitten", "A talking pickle"],
     ["at the ice rink", "inside a snow fort", "on the moon"],
-    ["forgot how to stop sliding", "found a tiny door", "borrowed the sun"]
+    ["forgot how to stop sliding", "found a tiny door", "borrowed the sun"],
 ]
+
 with Button(17) as tilt:
     upright = tilt.value
-    index = 0
+    pile_index = 0
     print("Tip the globe for a story.")
-    while True:
-        if tilt.value != upright:
-            print(choice(cards[index]))
-            index = (index + 1) % len(cards)
-            sleep(0.3)
-            while tilt.value != upright:
-                sleep(0.02)
-            sleep(0.2)
-        sleep(0.02)`,
+
+    try:
+        while True:
+            if tilt.value != upright:
+                print(choice(cards[pile_index]))
+                pile_index = (pile_index + 1) % len(cards)
+
+                # Wait until the card stands upright again before dealing the next clue
+                sleep(0.3)
+                while tilt.value != upright:
+                    sleep(0.02)
+                sleep(0.2)
+            sleep(0.02)
+    except KeyboardInterrupt:
+        print("\\nStopped.")`,
     walkthrough: [
       ["Deal one clue", "cards[index] selects the right pile. choice picks one entry from that pile."],
       ["Wrap around", "After the third clue the remainder becomes zero, ready to draw another hero."],
@@ -204,24 +250,36 @@ with Button(17) as tilt:
     ],
     tryIt: "Tap and lift to change the sky. Hold a finger down and check that the color stays put.",
     circuit: "The touch board turns a change in capacitance into a digital signal. Each element inside the round RGB lens lights when its own pin goes high.",
-    code: `from gpiozero import Button, RGBLED
+    code: `"""
+Level 19: Touch the Northern Lights — Cycle RGB sky colors with a capacitive touch pad.
+"""
+
+from gpiozero import Button, RGBLED
 from time import sleep
 
-sky = [(0, 1, 1), (1, 0, 1), (0, 1, 0), (0, 0, 0)]
+# (Red, Green, Blue) color recipes: Cyan, Violet, Green, Off
+sky_colors = [(0, 1, 1), (1, 0, 1), (0, 1, 0), (0, 0, 0)]
+
 with Button(17, pull_up=False) as pad, RGBLED(23, 24, 25, pwm=False) as lamp:
-    sleep(1)
-    rest = pad.value
-    index = 0
+    sleep(1)  # Let the touch sensor settle at startup
+    resting = pad.value
+    color_index = 0
     print("Touch the spiral.")
-    while True:
-        if pad.value != rest:
-            lamp.color = sky[index]
-            print("Red, green, blue", sky[index])
-            index = (index + 1) % len(sky)
-            while pad.value != rest:
-                sleep(0.02)
-            sleep(0.12)
-        sleep(0.02)`,
+
+    try:
+        while True:
+            if pad.value != resting:
+                lamp.color = sky_colors[color_index]
+                print("Red, green, blue", sky_colors[color_index])
+                color_index = (color_index + 1) % len(sky_colors)
+
+                # Wait for the finger to lift before accepting the next tap
+                while pad.value != resting:
+                    sleep(0.02)
+                sleep(0.12)
+            sleep(0.02)
+    except KeyboardInterrupt:
+        print("\\nStopped.")`,
     walkthrough: [
       ["Read the pad", "Wait a second before learning its resting signal. A touch changes that signal."],
       ["Mix light", "Each tuple has red, green and blue switches. (0, 1, 1) lights green and blue together."],
@@ -251,24 +309,35 @@ with Button(17, pull_up=False) as pad, RGBLED(23, 24, 25, pwm=False) as lamp:
     ],
     tryIt: "First test the marked spot together. Look for “Getting warmer” and then a lit star. Hide the spot from your partner and trade roles after each find.",
     circuit: "The magnetic field moves contacts inside the glass capsule. The white LED board has a separate supply and a control signal.",
-    code: `from gpiozero import Button, LED
+    code: `"""
+Level 20: Find the Hidden Star — Hold a magnet over a reed switch for 1 second to win.
+"""
+
+from gpiozero import Button, LED
 from time import monotonic, sleep
 
-with Button(17) as reed, LED(23) as star:
-    away = reed.value
-    since = None
+with Button(17) as reed_switch, LED(23) as star_led:
+    no_magnet = reed_switch.value
+    found_since = None
     print("Search the map!")
-    while True:
-        if reed.value == away:
-            since = None
-            star.off()
-        elif since is None:
-            since = monotonic()
-            print("Getting warmer...")
-        elif not star.is_lit and monotonic() - since >= 1:
-            star.on()
-            print("You found the star!")
-        sleep(0.02)`,
+
+    try:
+        while True:
+            if reed_switch.value == no_magnet:
+                # Magnet moved away — reset the timer and turn off the star
+                found_since = None
+                star_led.off()
+            elif found_since is None:
+                # Magnet just arrived over the hidden reed switch
+                found_since = monotonic()
+                print("Getting warmer...")
+            elif not star_led.is_lit and monotonic() - found_since >= 1:
+                # Held steady for a full second!
+                star_led.on()
+                print("You found the star!")
+            sleep(0.02)
+    except KeyboardInterrupt:
+        print("\\nStopped.")`,
     walkthrough: [
       ["Start a timer", "None means no search hit yet. The first change stores one timestamp."],
       ["Stay on target", "Moving off the spot clears the timestamp. Only a continuous visit wins."],
@@ -293,46 +362,68 @@ with Button(17) as reed, LED(23) as star:
     steps: [yellow, black, signals],
     tryIt: "With both hands off, wait for red to turn green. Hold your button until the result appears. Try a deliberate early press, then try to tie.",
     circuit: "Separate pins let the Pi read both players in the same loop. The Pi’s internal pull-up keeps the black button input high until the switch grounds it.",
-    code: `from gpiozero import Button, LED
+    code: `"""
+Level 21: Sled Race Showdown — Two-player reaction game with false-start and tie checks.
+"""
+
+from gpiozero import Button, LED
 from random import uniform
 from time import monotonic, sleep
 
-with Button(17) as yellow, Button(27) as black, LED(23) as red, LED(24) as green:
-    rest = yellow.value
+with Button(17) as yellow_btn, Button(27) as black_btn, LED(23) as red_led, LED(24) as green_led:
+    yellow_rest = yellow_btn.value
 
-    def players():
-        return yellow.value != rest, black.is_pressed
+    def read_players():
+        """Return (yellow_pressed, black_pressed) as a pair of booleans."""
+        return (yellow_btn.value != yellow_rest, black_btn.is_pressed)
 
     print("Release both buttons.")
-    while True:
-        while any(players()):
-            sleep(0.01)
-        sleep(0.15)
-        red.on()
-        go = monotonic() + uniform(1, 4)
-        early = any(players())
-        while not early and monotonic() < go:
-            sleep(0.005)
-            early = any(players())
-        red.off()
-        if early:
-            print("False start! Replay.")
-        else:
-            green.on()
-            start = monotonic()
-            a, b = players()
-            while not (a or b):
+
+    try:
+        while True:
+            # Wait until both players take their hands off
+            while any(read_players()):
+                sleep(0.01)
+            sleep(0.15)
+
+            # Red light phase: random countdown between 1 and 4 seconds
+            red_led.on()
+            go_time = monotonic() + uniform(1, 4)
+            false_start = any(read_players())
+            while not false_start and monotonic() < go_time:
                 sleep(0.005)
-                a, b = players()
-            elapsed = monotonic() - start
-            sleep(0.03)
-            late_a, late_b = players()
-            if (a or late_a) and (b or late_b):
-                print("Tie!")
+                false_start = any(read_players())
+            red_led.off()
+
+            if false_start:
+                print("False start! Replay.")
             else:
-                print("Yellow" if a or late_a else "Black", round(elapsed * 1000), "ms")
-            green.off()
-        sleep(1)`,
+                # Green light! Wait for the first press
+                green_led.on()
+                start_time = monotonic()
+                yellow_hit, black_hit = read_players()
+                while not (yellow_hit or black_hit):
+                    sleep(0.005)
+                    yellow_hit, black_hit = read_players()
+                elapsed_ms = round((monotonic() - start_time) * 1000)
+
+                # Short 30 ms tie window
+                sleep(0.03)
+                late_yellow, late_black = read_players()
+                yellow_won = yellow_hit or late_yellow
+                black_won = black_hit or late_black
+
+                if yellow_won and black_won:
+                    print("Tie!")
+                elif yellow_won:
+                    print("Yellow", elapsed_ms, "ms")
+                else:
+                    print("Black", elapsed_ms, "ms")
+                green_led.off()
+
+            sleep(1)
+    except KeyboardInterrupt:
+        print("\\nStopped.")`,
     walkthrough: [
       ["Hide the start", "uniform picks a fresh delay each heat. The red phase checks the buttons every few milliseconds."],
       ["Call a tie", "A second reading about 30 milliseconds later gives the other player a small grace period. Hold until the result."],
@@ -360,39 +451,52 @@ with Button(17) as yellow, Button(27) as black, LED(23) as red, LED(24) as green
     ],
     tryIt: "Tap four times, at least half a second apart. Watch the terminal count each tap and the light copy the gaps. Restart to record a new beat.",
     circuit: "A vibrating spring can touch its contact for just an instant. A callback captures these brief changes while the main loop handles playback.",
-    code: `from gpiozero import Button, LED
+    code: `"""
+Level 22: Four-Knock Light Echo — Record a four-tap rhythm and flash it back on an LED.
+"""
+
+from gpiozero import Button, LED
 from time import monotonic, sleep
 from queue import SimpleQueue
 
+# Thread-safe queue stores exact timestamps whenever the knock sensor triggers
 hits = SimpleQueue()
 
-def record():
+def record_hit():
     hits.put(monotonic())
 
 with Button(17) as drum, LED(23) as light:
+    # Watch whichever edge moves away from the sensor's resting state
     if drum.is_pressed:
-        drum.when_released = record
+        drum.when_released = record_hit
     else:
-        drum.when_pressed = record
-    times = []
-    print("Play four taps.")
-    while len(times) < 4:
-        if not hits.empty():
-            now = hits.get()
-            if not times or now - times[-1] >= 0.4:
-                times.append(now)
-                print("Tap", len(times))
-        sleep(0.01)
+        drum.when_pressed = record_hit
 
-    print("Watch!")
-    sleep(1)
-    start = monotonic()
-    for hit in times:
-        while monotonic() - start < hit - times[0]:
-            sleep(0.005)
-        light.on()
-        sleep(0.15)
-        light.off()`,
+    try:
+        # Phase 1: record four taps at least 0.4 s apart
+        tap_times = []
+        print("Play four taps.")
+        while len(tap_times) < 4:
+            if not hits.empty():
+                now = hits.get()
+                if not tap_times or now - tap_times[-1] >= 0.4:
+                    tap_times.append(now)
+                    print("Tap", len(tap_times))
+            sleep(0.01)
+
+        # Phase 2: replay the recorded rhythm with the white LED
+        print("Watch!")
+        sleep(1)
+        replay_start = monotonic()
+        for tap_time in tap_times:
+            offset = tap_time - tap_times[0]
+            while monotonic() - replay_start < offset:
+                sleep(0.005)
+            light.on()
+            sleep(0.15)
+            light.off()
+    except KeyboardInterrupt:
+        print("\\nStopped.")`,
     walkthrough: [
       ["Catch the first edge", "Choose the change away from the resting state. The callback puts the time into a queue, ready for the loop to collect."],
       ["Replay the rhythm", "Subtract the first tap time from every tap. A pattern at 7, 8, 10 and 11 seconds becomes flashes at 0, 1, 3 and 4 seconds."],
@@ -422,25 +526,40 @@ with Button(17) as drum, LED(23) as light:
     ],
     tryIt: "Start with light on the left. Tip only the left cup until the right glows. Return both upright to pause. Tip the right to pour it back.",
     circuit: "Each S pin reports tilt. Each L pin accepts a brightness signal. The program moves a virtual amount of light between the two physical LEDs.",
-    code: `from gpiozero import Button, PWMLED
+    code: `"""
+Level 23: Pour a Cup of Starlight — Tip two Magic Cup modules to pour brightness between LEDs.
+"""
+
+from gpiozero import Button, PWMLED
 from time import sleep
 
-with Button(17) as a, Button(27) as b, PWMLED(23) as left, PWMLED(24) as right:
-    upright_a, upright_b = a.value, b.value
+with Button(17) as left_tilt, Button(27) as right_tilt, \\
+     PWMLED(23) as left_led, PWMLED(24) as right_led:
+    left_upright = left_tilt.value
+    right_upright = right_tilt.value
+
+    # All 20 "drops" of light start in the left cup
     drops = 20
-    left.on()
+    left_led.on()
     print("Left 20   Right 0")
-    while True:
-        pouring_a = a.value != upright_a
-        pouring_b = b.value != upright_b
-        change = int(pouring_b) - int(pouring_a)
-        new = max(0, min(20, drops + change))
-        if new != drops:
-            drops = new
-            left.value = drops / 20
-            right.value = 1 - left.value
-            print("Left", drops, "  Right", 20 - drops)
-        sleep(0.12)`,
+
+    try:
+        while True:
+            pouring_left = left_tilt.value != left_upright
+            pouring_right = right_tilt.value != right_upright
+
+            # Pouring left lowers drops; pouring right raises drops
+            change = int(pouring_right) - int(pouring_left)
+            next_drops = max(0, min(20, drops + change))
+
+            if next_drops != drops:
+                drops = next_drops
+                left_led.value = drops / 20
+                right_led.value = 1 - left_led.value
+                print("Left", drops, "  Right", 20 - drops)
+            sleep(0.12)
+    except KeyboardInterrupt:
+        print("\\nStopped.")`,
     walkthrough: [
       ["Choose a direction", "A tipped cup counts as 1. Subtracting the two readings gives −1, 0 or 1. If both tip, the flow stops."],
       ["Keep every drop", "min and max hold the left cup between 0 and 20. The right cup gets everything left over."],
@@ -469,39 +588,59 @@ with Button(17) as a, Button(27) as b, PWMLED(23) as left, PWMLED(24) as right:
     ],
     tryIt: "Watch the clue for two seconds. Tap yellow to change your guess, then press black to reveal the answer. Trade jobs each round.",
     circuit: "On the square board, a low output lets current flow from + into a selected channel. The round board shares ground, so its channels light on high.",
-    code: `from gpiozero import Button, RGBLED
+    code: `"""
+Level 24: Twin Lantern Challenge — Match a hidden RGB color across two opposite-polarity LEDs.
+"""
+
+from gpiozero import Button, RGBLED
 from random import choice
 from time import sleep
 
-colors = [(1,0,0), (0,1,0), (0,0,1), (1,1,0), (1,0,1), (0,1,1)]
-with Button(17) as cycle, Button(27) as lock, \\
-     RGBLED(5, 6, 12, active_high=False, pwm=False) as clue, \\
-     RGBLED(23, 24, 25, pwm=False) as guess:
-    rest = cycle.value
-    while True:
-        target = choice(colors)
-        print("Remember the square light!")
-        clue.color = target
-        sleep(2)
-        clue.off()
-        index = 0
-        guess.color = colors[index]
-        while not lock.is_pressed:
-            if cycle.value != rest:
-                index = (index + 1) % len(colors)
-                guess.color = colors[index]
-                while cycle.value != rest:
-                    sleep(0.01)
-                sleep(0.08)
-            sleep(0.01)
-        clue.color = target
-        print("Match!" if colors[index] == target else "Try again")
-        sleep(2)
-        clue.off()
-        guess.off()
-        while lock.is_pressed:
-            sleep(0.02)
-        sleep(0.5)`,
+# Six primary and secondary (R, G, B) color recipes
+colors = [(1, 0, 0), (0, 1, 0), (0, 0, 1), (1, 1, 0), (1, 0, 1), (0, 1, 1)]
+
+# Square RGB is common-anode (active_high=False); round RGB is common-cathode
+with Button(17) as cycle_btn, Button(27) as lock_btn, \\
+     RGBLED(5, 6, 12, active_high=False, pwm=False) as clue_led, \\
+     RGBLED(23, 24, 25, pwm=False) as guess_led:
+    cycle_rest = cycle_btn.value
+
+    try:
+        while True:
+            # Show the secret color for two seconds, then turn it off
+            target = choice(colors)
+            print("Remember the square light!")
+            clue_led.color = target
+            sleep(2)
+            clue_led.off()
+
+            # Let the player cycle colors on the round LED until they press Lock
+            color_index = 0
+            guess_led.color = colors[color_index]
+            while not lock_btn.is_pressed:
+                if cycle_btn.value != cycle_rest:
+                    color_index = (color_index + 1) % len(colors)
+                    guess_led.color = colors[color_index]
+                    while cycle_btn.value != cycle_rest:
+                        sleep(0.01)
+                    sleep(0.08)
+                sleep(0.01)
+
+            # Reveal the answer and check for a match
+            clue_led.color = target
+            if colors[color_index] == target:
+                print("Match!")
+            else:
+                print("Try again")
+            sleep(2)
+            clue_led.off()
+            guess_led.off()
+
+            while lock_btn.is_pressed:
+                sleep(0.02)
+            sleep(0.5)
+    except KeyboardInterrupt:
+        print("\\nStopped.")`,
     walkthrough: [
       ["Reverse one board", "active_high=False makes gpiozero translate each color into the opposite electrical level for the square board."],
       ["Compare recipes", "The program checks the three channel settings. Two different lenses can show the same recipe with different brightness."],
@@ -531,47 +670,66 @@ with Button(17) as cycle, Button(27) as lock, \\
     ],
     tryIt: "Read each command aloud. Change only that control, hold it until the verdict, then return it to rest. Green means a point. Red means a miss. Aim for six points.",
     circuit: "Each control has its own input and resting level. The Pi compares a set of four current readings with the four readings it learned at startup.",
-    code: `from gpiozero import Button, LED
+    code: `"""
+Level 25: Two-Person Sleigh Crew — Follow six timed cockpit commands across four sensors.
+"""
+
+from gpiozero import Button, LED
 from random import choice
 from time import monotonic, sleep
 
-with Button(17) as key, Button(27) as tilt, Button(22, pull_up=False) as touch, \\
-     Button(5) as lever, LED(23) as red, LED(24) as green:
-    controls = [key, tilt, touch, lever]
-    commands = ["Launch! Press yellow", "Bank! Tip the card",
-                "Map! Touch the spiral", "Cargo! Press the lever"]
-    sleep(1)
-    rest = [control.value for control in controls]
+with Button(17) as yellow_btn, Button(27) as tilt, Button(22, pull_up=False) as touch, \\
+     Button(5) as lever, LED(23) as red_led, LED(24) as green_led:
+    controls = [yellow_btn, tilt, touch, lever]
+    commands = [
+        "Launch! Press yellow",
+        "Bank! Tip the card",
+        "Map! Touch the spiral",
+        "Cargo! Press the lever",
+    ]
 
-    def changed():
-        return [i for i in range(4) if controls[i].value != rest[i]]
+    # Wait 1 second, then record each control's resting state
+    sleep(1)
+    resting = [control.value for control in controls]
+
+    def active_controls():
+        """Return the indices of any controls currently away from rest."""
+        return [i for i in range(4) if controls[i].value != resting[i]]
 
     score = 0
-    for turn in range(6):
-        print("Return all controls to rest.")
-        while changed():
-            sleep(0.02)
-        sleep(0.3)
-        target = choice(range(4))
-        print(commands[target])
-        deadline = monotonic() + 4
-        moves = []
-        while monotonic() < deadline:
-            moves = changed()
-            if moves:
-                break
-            sleep(0.01)
-        if moves == [target]:
-            score += 1
-            green.on()
-            print("On course!")
-        else:
-            red.on()
-            print("Too late!" if not moves else "Wrong control!")
-        sleep(1)
-        red.off()
-        green.off()
-    print("Flight score", score, "out of 6")`,
+    try:
+        for _turn in range(6):
+            print("Return all controls to rest.")
+            while active_controls():
+                sleep(0.02)
+            sleep(0.3)
+
+            # Call out one random control and start a 4-second deadline
+            target = choice(range(4))
+            print(commands[target])
+            deadline = monotonic() + 4
+            moves = []
+            while monotonic() < deadline:
+                moves = active_controls()
+                if moves:
+                    break
+                sleep(0.01)
+
+            if moves == [target]:
+                score += 1
+                green_led.on()
+                print("On course!")
+            else:
+                red_led.on()
+                print("Too late!" if not moves else "Wrong control!")
+
+            sleep(1)
+            red_led.off()
+            green_led.off()
+
+        print("Flight score", score, "out of 6")
+    except KeyboardInterrupt:
+        print("\\nStopped.")`,
     walkthrough: [
       ["Match each command", "The control list and command list have the same order. A single random index selects both the sentence and the correct input."],
       ["Check a snapshot", "changed returns the positions of controls away from rest. Only a list containing the requested position alone scores."],

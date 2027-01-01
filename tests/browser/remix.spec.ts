@@ -111,6 +111,7 @@ test("themes persist and all reference views fit the phone screen", async ({
     fullPage: false,
   });
   for (const tab of [
+    "Pi Setup",
     "Dictionary",
     "GPIO Pinout",
     "Progress Tracker",
